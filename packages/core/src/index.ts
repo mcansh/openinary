@@ -19,10 +19,15 @@ export type { StorageClientOptions } from "./types";
 export { getCachedFullListing, invalidateListingCache } from "./utils/storage/listing-cache";
 export { originalChanged } from "./utils/storage/original-changed";
 
-// The delivery route (a Hono sub-app built from a RouteDeps)
+// The delivery route (a Request handler built from a RouteDeps)
 export type { RouteDeps } from "./config/deps";
-export { createTransformRoute } from "./routes/transform";
-export { pathBelowMount, respond, transformOutcome } from "./routes/delivery";
+export { createTransformHandler } from "./routes/transform";
+export {
+  InvalidStoragePathError,
+  pathBelowMount,
+  respond,
+  transformOutcome,
+} from "./routes/delivery";
 
 // Shared utilities
 export {

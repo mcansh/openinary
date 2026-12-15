@@ -5,8 +5,8 @@ import {
   existsInCache,
   logger,
   serializeError,
-  pathBelowMount,
 } from "@openinary/core";
+import { requestStorageKey } from "../utils/request-path";
 import {
   VIDEO_SIZE_NOT_FOUND,
   VIDEO_STATUS_CACHED,
@@ -27,7 +27,7 @@ export function createVideoStatusRoute(deps: RouteDeps) {
    */
   async function sizeResponse(c: Context) {
     const path = c.req.path;
-    const { filePath, params } = deliveryTarget(pathBelowMount(c).replace(/\/size$/, ""));
+    const { filePath, params } = deliveryTarget(requestStorageKey(c).replace(/\/size$/, ""));
 
     const job = await videoJobQueue.getJobByPath(filePath, params);
     const cachePath = job?.cache_path ?? derivativeCachePath(paths.cache, filePath, params);
@@ -116,7 +116,7 @@ export function createVideoStatusRoute(deps: RouteDeps) {
   /** GET /video-status/{path}: where the transform's job stands. */
   videoStatus.get("/*", async (c) => {
     if (c.req.path.endsWith("/size")) return sizeResponse(c);
-    const { filePath, params } = deliveryTarget(pathBelowMount(c));
+    const { filePath, params } = deliveryTarget(requestStorageKey(c));
 
     const job = await videoJobQueue.getJobByPath(filePath, params);
 

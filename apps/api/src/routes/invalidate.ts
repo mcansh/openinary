@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { type RouteDeps, logger, originalChanged, pathBelowMount } from "@openinary/core";
+import { type RouteDeps, logger, originalChanged } from "@openinary/core";
+import { requestStorageKey } from "../utils/request-path";
 
 export function createInvalidateRoute(deps: RouteDeps) {
   const { storage, paths } = deps;
@@ -10,7 +11,7 @@ export function createInvalidateRoute(deps: RouteDeps) {
    * and in the bucket, so the next request renders it again.
    */
   invalidateRoute.delete("/*", async (c) => {
-    const filePath = pathBelowMount(c);
+    const filePath = requestStorageKey(c);
     if (!filePath) {
       return c.json({ error: "Bad request", message: "File path is required" }, 400);
     }

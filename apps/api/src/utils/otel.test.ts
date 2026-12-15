@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { Hono } from "hono";
-import { createTransformRoute, enginePathsIn, type RouteDeps } from "@openinary/core";
+import { enginePathsIn, type RouteDeps } from "@openinary/core";
+import { mountTransform } from "../utils/mount-transform";
 import { InMemoryLogRecordExporter } from "@opentelemetry/sdk-logs";
 import { AggregationTemporality, InMemoryMetricExporter } from "@opentelemetry/sdk-metrics";
 
@@ -149,7 +150,7 @@ test("the middleware records what the transform route actually did", async () =>
     const queue = { getJobByPath: () => undefined } as unknown as RouteDeps["queue"];
     const app = new Hono();
     app.use("/t/*", measureDelivery("t"));
-    app.route("/t", createTransformRoute({ storage: null, queue, paths: enginePathsIn(dir) }));
+    mountTransform(app, "/t", { storage: null, queue, paths: enginePathsIn(dir) });
 
     const c = await collect("openinary.delivery.requests");
     assert.equal((await app.request("/t/w_1/a.png")).status, 200);

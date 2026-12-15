@@ -38,7 +38,7 @@ export function logDelivery(prefix: string, bucket = "") {
             p: path,
             s: c.res.status,
             bucket,
-            transformed: transformOutcome(c) === "transformed",
+            transformed: transformOutcome(c.req.raw) === "transformed",
             ...deliveryMeta(c, rid, started),
           },
           clientIp(c),
@@ -62,7 +62,7 @@ const CACHE_WORDS: Record<string, DeliveryMeta["c"]> = { cache: "HIT", transform
 
 /** A log line's details: what was served and to whom (see DeliveryMeta). */
 function deliveryMeta(c: Context, rid: string, started: number): DeliveryMeta {
-  const outcome = transformOutcome(c);
+  const outcome = transformOutcome(c.req.raw);
   const length = Number(c.res.headers.get("Content-Length"));
   return {
     c: c.res.status >= 400 ? "NONE" : outcome ? CACHE_WORDS[outcome] : undefined,

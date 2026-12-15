@@ -7,9 +7,8 @@ import { remoteSourceUrl } from "./delivery";
 import { stageSource } from "../utils/stage-source";
 import { findSource } from "../services/transform-steps";
 
-const ctx = (headers: Record<string, string>): any => ({
-  req: { header: (name: string) => headers[name.toLowerCase()] },
-});
+const ctx = (headers: Record<string, string>) =>
+  new Request("https://example.com/t/a.png", { headers });
 
 const SIGNED =
   "https://s3.example.com/bucket/photo.png?X-Amz-Signature=deadbeef";

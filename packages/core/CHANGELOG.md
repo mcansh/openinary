@@ -1,5 +1,11 @@
 # @openinary/core
 
+## Unreleased
+
+### Major Changes
+
+- Delivery no longer takes a Hono context. `createTransformHandler` returns `(request, routePath) => Promise<Response>`. `pathBelowMount(pathname, routePath)`, `respond(request, result, filePath)`, `transformOutcome(request)` and `remoteSourceUrl(request, allow)` use the web `Request` and `Response`. A path that would leave its root throws `InvalidStoragePathError` (HTTP 400 at the boundary).
+
 ## 1.8.0
 
 ### Minor Changes
