@@ -1,4 +1,4 @@
-import { Hono, type Context } from "hono";
+import { createApp, type Ctx } from "../http/app";
 import {
   type RouteDeps,
   logger,
@@ -37,7 +37,7 @@ type StorageClient = NonNullable<RouteDeps["storage"]>;
 
 export function createStorageRoute(deps: RouteDeps) {
   const { storage: storageClient, queue, paths } = deps;
-  const storageRoute = new Hono();
+  const storageRoute = createApp();
   /**
    * Full recursive listing of media objects (keys relative, prefix stripped),
    * shared between /stats and /folders through a short-lived TTL cache
@@ -648,7 +648,7 @@ export function createStorageRoute(deps: RouteDeps) {
   }
 
   /** The file path below the mount, without `suffix` (an action like /move). */
-  function extractFilePath(c: Context, suffix?: RegExp): string {
+  function extractFilePath(c: Ctx, suffix?: RegExp): string {
     const filePath = requestStorageKey(c);
     return suffix ? filePath.replace(suffix, "") : filePath;
   }

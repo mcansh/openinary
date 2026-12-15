@@ -3,11 +3,9 @@
 // oldest go. Every write is best effort, an action never fails because its
 // line in the feed could not be written.
 
-import type { Context } from "hono";
 import { logger, serializeError } from "@openinary/core";
+import type { Ctx } from "../http/app";
 import { type Database, getDatabase } from "shared";
-
-import type { AuthVariables } from "../middleware/auth";
 
 export const EVENTS_LIMIT = 200;
 
@@ -50,11 +48,10 @@ export type WorkspaceEvent = {
  * Who did what a request did: the API key by name when one was used, the
  * signed-in person, or, after a presigned upload, the customer's own app.
  */
-export function actorOf(c: Context): Actor {
-  const ctx = c as unknown as Context<AuthVariables>;
-  const key = ctx.get("apiKey");
+export function actorOf(c: Ctx): Actor {
+  const key = c.get("apiKey");
   if (key) return { id: key.id, name: key.name || "An API key", kind: "key" };
-  const user = ctx.get("user");
+  const user = c.get("user");
   if (user) return { id: user.id, name: user.name || user.email, kind: "user" };
   return { id: null, name: "Your app", kind: "app" };
 }

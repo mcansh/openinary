@@ -1,9 +1,9 @@
-import { test } from "node:test";
+import { createApp, requestBelowPrefix } from "../http/app";
+import { test } from "remix/test";
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Hono } from "hono";
 import { enginePathsIn } from "@openinary/core";
 import { mountTransform } from "../utils/mount-transform";
 import { sign } from "@openinary/core/url";
@@ -27,7 +27,7 @@ const missingEverywhere = (asked: string[]) => ({
 // URL for "a, b.png" (sent as a%2C%20b.png) was refused.
 test("/authenticated verifies and looks up the decoded path", async () => {
   const asked: string[] = [];
-  const app = new Hono().route(
+  const app = createApp().route(
     "/authenticated",
     createAuthenticatedRoute({
       storage: missingEverywhere(asked),
@@ -51,7 +51,7 @@ test("routes read the path below their own mount, not a hard-coded one", async (
     paths: enginePathsIn(tmpdir()),
     apiSecret: SECRET,
   } as any;
-  const app = mountTransform(new Hono(), "/b/:bucket/t", deps).route(
+  const app = mountTransform(createApp(), "/b/:bucket/t", deps).route(
     "/signed",
     createAuthenticatedRoute(deps),
   );
@@ -72,7 +72,7 @@ test("a 400 from the service is a 400 on both /t and /authenticated", async () =
     await mkdir(join(paths.public, "audio"), { recursive: true });
     await writeFile(join(paths.public, "audio", "sfx.wav"), "RIFF");
     const deps = { storage: null, queue: {}, paths, apiSecret: SECRET } as any;
-    const app = mountTransform(new Hono(), "/t", deps).route(
+    const app = mountTransform(createApp(), "/t", deps).route(
       "/authenticated",
       createAuthenticatedRoute(deps),
     );
@@ -95,7 +95,7 @@ test("no delivery route reads outside the public folder", async () => {
     await writeFile(join(dir, "secret.txt"), "secret");
     await writeFile(join(paths.public, "ok.txt"), "ok");
     const deps = { storage: null, queue: {}, paths, apiSecret: SECRET } as any;
-    const app = mountTransform(new Hono(), "/t", deps)
+    const app = mountTransform(createApp(), "/t", deps)
       .route("/authenticated", createAuthenticatedRoute(deps))
       .route("/download", createDownloadRoute(deps))
       .route("/download-folder", createDownloadFolderRoute(deps));
@@ -116,6 +116,17 @@ test("no delivery route reads outside the public folder", async () => {
       assert.ok([400, 404].includes(response.status), `${url} answered ${response.status}`);
       assert.doesNotMatch(await response.text(), /secret/, url);
     }
+
+    // /b/{id} rebuilds the Request. The rebuilt request has to keep the
+    // original target or `%2E%2E` is looked up as a literal key.
+    const child = mountTransform(createApp(), "/t", deps);
+    const parent = createApp().all("/b/:bucketId/*", (c) => {
+      const bucketId = c.req.param("bucketId");
+      return child.fetch(requestBelowPrefix(c.req.raw, `/b/${bucketId}`));
+    });
+    const nested = await parent.request("/b/acme/t/%2E%2E/secret.txt");
+    assert.ok([400, 404].includes(nested.status), `/b/acme/t/%2E%2E/secret.txt answered ${nested.status}`);
+    assert.doesNotMatch(await nested.text(), /secret/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -129,7 +140,7 @@ test("/download labels every type the shared media table knows", async () => {
     const paths = enginePathsIn(dir);
     await mkdir(paths.public, { recursive: true });
     await writeFile(join(paths.public, "shot.heic"), "x");
-    const app = new Hono().route(
+    const app = createApp().route(
       "/download",
       createDownloadRoute({ storage: null, queue: {}, paths } as any),
     );
@@ -142,7 +153,7 @@ test("/download labels every type the shared media table knows", async () => {
 });
 
 test("/download streams the original from the bucket", async () => {
-  const app = new Hono().route(
+  const app = createApp().route(
     "/download",
     createDownloadRoute({
       storage: {

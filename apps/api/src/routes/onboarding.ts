@@ -1,8 +1,7 @@
-import { Hono } from "hono";
+import { createApp } from "../http/app";
 import { isTelemetryEvent } from "@openinary/telemetry-schema";
 import { APP_STATE_KEYS, can, getDatabase, kvGet, kvInit, kvSet } from "shared";
 
-import type { AuthVariables } from "../middleware/auth";
 import { telemetryEnabled, trackOnboardingCompleted } from "../utils/telemetry";
 
 /**
@@ -11,7 +10,7 @@ import { telemetryEnabled, trackOnboardingCompleted } from "../utils/telemetry";
  * instance looks at the same one, so only an admin (settings:manage) writes it:
  * while onboarding, or later from Settings › Workspace (PUT /workspace).
  */
-const onboarding = new Hono<AuthVariables>();
+const onboarding = createApp();
 
 type Workspace = { name: string; logo: string | null };
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import http from "node:http";
-import { describe, test } from "node:test";
+import { describe, test } from "remix/test";
 import type { Dialect } from "shared";
 import { testDialects, useTestDatabase } from "shared/testing";
 

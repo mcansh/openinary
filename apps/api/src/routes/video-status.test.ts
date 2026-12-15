@@ -1,9 +1,9 @@
-import { test } from "node:test";
+import { createApp } from "../http/app";
+import { test } from "remix/test";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { Hono } from "hono";
 import { derivativeCachePath, enginePathsIn } from "@openinary/core";
 import { mountTransform } from "../utils/mount-transform";
 import { createVideoStatusRoute } from "./video-status";
@@ -32,7 +32,7 @@ for (const prefix of ["", "/b/acme"]) {
     };
     const storage = { existsOriginal: async () => true, exists: async () => false };
     const deps = { storage, queue, paths: enginePathsIn(tmpdir()) } as any;
-    const app = mountTransform(new Hono(), `${prefix}/t`, deps, prefix).route(
+    const app = mountTransform(createApp(), `${prefix}/t`, deps, prefix).route(
       `${prefix}/video-status`,
       createVideoStatusRoute(deps),
     );
@@ -67,7 +67,7 @@ test("/size answers for a transform path several segments deep", async () => {
   await writeFile(cachePath, Buffer.alloc(1234));
   const queue = { getJobByPath: async () => ({ id: "j1", status: "completed", progress: 100 }) };
   const deps = { storage: null, queue, paths } as any;
-  const app = new Hono().route("/video-status", createVideoStatusRoute(deps));
+  const app = createApp().route("/video-status", createVideoStatusRoute(deps));
 
   const response = await app.request("/video-status/w_640/videos/clip.mp4/size");
   assert.equal(response.status, 200);

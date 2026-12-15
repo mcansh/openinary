@@ -9,10 +9,12 @@
     "start": "node dist/server.js",
     "lint": "eslint src --ext .ts",
     "type-check": "tsc --noEmit",
-    "test": "node --import tsx --test $(find src -name '*.test.ts')"
+    "test": "NODE_OPTIONS='--import tsx' remix test --type server"
+  },
+  "engines": {
+    "node": ">=24.3.0"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.11",
     "@openinary/core": "workspace:*",
     "@openinary/telemetry-schema": "workspace:*",
     "@opentelemetry/api": "1.9.1",
@@ -25,7 +27,7 @@
     "dotenv": "^17.2.1",
     "fflate": "^0.8.3",
     "heic-convert": "^2.1.0",
-    "hono": "^4.12.30",
+    "remix": "3.4.0",
     "shared": "workspace:*"
   },
   "devDependencies": {

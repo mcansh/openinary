@@ -1,10 +1,10 @@
+import { createApp } from "../http/app";
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { Hono } from "hono";
+import { test } from "remix/test";
 
 import { clientIp } from "./client-ip";
 
-const app = new Hono().get("/", (c) => c.text(clientIp(c)));
+const app = createApp().get("/", (c) => c.text(clientIp(c)));
 const ipFor = async (peer: string, headers: Record<string, string>) =>
   (await app.request("/", { headers }, { incoming: { socket: { remoteAddress: peer } } })).text();
 

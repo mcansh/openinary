@@ -1,5 +1,5 @@
-import { Hono } from "hono";
-import { compress } from "hono/compress";
+import { createApp } from "./http/app";
+import { compressStorage } from "./http/compress";
 import { mediaActionFor } from "shared";
 import { type RouteDeps } from "@openinary/core";
 import { mountTransform } from "./utils/mount-transform";
@@ -47,7 +47,7 @@ export function createMediaApp(
   const queue = createQueueRoute(deps);
   const invalidateRoute = createInvalidateRoute(deps);
 
-  const app = new Hono();
+  const app = createApp();
   // Deliveries are counted per bucket: "" for the env/local default.
   const bucket = urlPrefix.replace(/^\/b\//, "");
   app.use("*", recordMediaEvents(urlPrefix));
@@ -98,7 +98,7 @@ export function createMediaApp(
 
   // Compression scoped to /storage (large JSON listings); not global because
   // /queue/events streams SSE and /t/* serves already-compressed media
-  app.use("/storage/*", compress());
+  app.use("/storage/*", compressStorage);
   app.use("/storage/*", apiKeyAuth);
   app.use("/storage/*", requirePermission((c) => mediaActionFor(c.req.method)));
   app.route("/storage", storageRoute);

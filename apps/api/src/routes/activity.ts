@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { createApp } from "../http/app";
 import { getDatabase } from "shared";
 
 import { activityLog } from "../config/activity";
@@ -7,7 +7,7 @@ import { LOG_LIMIT } from "../utils/activity-log";
 import { EVENTS_LIMIT, recentEvents } from "../utils/events";
 
 /** What the dashboard's Usage page and Get started checklist read. */
-const activity = new Hono();
+const activity = createApp();
 
 // The chart's longest period is 30 days; older counts stay for later.
 const COUNTS_WINDOW_MS = 30 * 24 * 3_600_000;

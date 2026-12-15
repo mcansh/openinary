@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { createApp } from "../http/app";
 import { type RouteDeps, logger, serializeError } from "@openinary/core";
 import { zipSync } from "fflate";
 import fs from "fs";
@@ -41,7 +41,7 @@ function collectLocalFiles(
  */
 export function createDownloadZipRoute(deps: RouteDeps) {
   const { storage, paths } = deps;
-  const downloadZip = new Hono();
+  const downloadZip = createApp();
 
   downloadZip.post("/", async (c) => {
     let body: { paths?: unknown; items?: unknown } = {};

@@ -1,6 +1,5 @@
-import { Hono } from "hono";
+import { createApp } from "../http/app";
 import { parseLogDestination } from "@openinary/core/log-destination";
-import type { AuthVariables } from "../middleware/auth";
 import { apiKeyAuth, requirePermission } from "../middleware/auth";
 import {
   createLogDestination,
@@ -16,7 +15,7 @@ import {
  * settings:manage, reading included: the endpoints say where the instance's
  * traffic is sent. Header values go in and never come back out.
  */
-const logDestinations = new Hono<AuthVariables>();
+const logDestinations = createApp();
 
 logDestinations.use("*", apiKeyAuth, requirePermission("settings:manage"));
 

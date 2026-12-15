@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { createApp } from "../http/app";
 import { type RouteDeps, logger, serializeError } from "@openinary/core";
 import { requestStorageKey } from "../utils/request-path";
 import { createReadStream } from "fs";
@@ -9,7 +9,7 @@ import { contentTypeForExt, extOf } from "@openinary/core/url";
 
 export function createDownloadRoute(deps: RouteDeps) {
   const { storage, paths } = deps;
-  const download = new Hono();
+  const download = createApp();
 
   /**
    * GET /download/:path

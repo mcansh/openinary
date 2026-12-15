@@ -1,4 +1,4 @@
-import type { Context, Next } from "hono";
+import type { Ctx, Next } from "../http/app";
 import { logger, serializeError, transformOutcome } from "@openinary/core";
 
 import { isDashboardTraffic } from "../utils/activity-log";
@@ -14,7 +14,7 @@ import { type DeliveryRoute, recordDelivery } from "../utils/otel";
  */
 export function measureDelivery(route: DeliveryRoute) {
   const prefix = `/${route}`;
-  return async (c: Context, next: Next) => {
+  return async (c: Ctx, next: Next) => {
     const start = performance.now();
     await next();
     try {
@@ -24,7 +24,7 @@ export function measureDelivery(route: DeliveryRoute) {
       } catch {
         path = c.req.path.slice(prefix.length + 1);
       }
-      if (!path) return;
+      if (!path) return c.res;
       recordDelivery({
         route,
         path,
@@ -37,5 +37,6 @@ export function measureDelivery(route: DeliveryRoute) {
     } catch (error) {
       logger.error({ error: serializeError(error) }, "Failed to record delivery metrics");
     }
+    return c.res;
   };
 }

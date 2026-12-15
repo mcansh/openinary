@@ -1,6 +1,6 @@
-import { test } from "node:test";
+import { createApp } from "../http/app";
+import { test } from "remix/test";
 import assert from "node:assert/strict";
-import { Hono } from "hono";
 import { createStorageRoute } from "./storage";
 import { invalidateListingCache } from "@openinary/core";
 
@@ -16,7 +16,7 @@ const routeWith = (mediaPrefix: string, keys: string[]) => {
     mediaKey: (p: string) => `${mediaPrefix}${p}`,
     listAllMedia: async () => keys.map((key) => ({ key, size: 1 })),
   };
-  return new Hono().route(
+  return createApp().route(
     "/storage",
     createStorageRoute({ storage, queue: {} as any } as any),
   );

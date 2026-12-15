@@ -1,5 +1,4 @@
-import { type Context, Hono } from "hono";
-import { cors } from "hono/cors";
+import { createApp, requestBelowPrefix, type Ctx } from "./http/app";
 import { allowedOrigins } from "shared";
 import { logger, serializeError } from "@openinary/core";
 import { validateApiSecret } from "./utils/signature";
@@ -13,7 +12,6 @@ import logDestinations from "./routes/log-destinations";
 import dashboard from "./routes/dashboard";
 import {
   apiKeyAuth,
-  type AuthVariables,
   authenticateRequest,
   type PreAuth,
   requirePermission,
@@ -37,27 +35,42 @@ try {
   );
 }
 
-const app = new Hono();
+const app = createApp();
 
 // Credentials allowed for the dashboard's session cookie.
-app.use(
-  "/*",
-  cors({
-    origin: (origin) => {
-      // CORS_ORIGIN: comma-separated sites embedding the file uploader.
-      const allowed = [
-        ...allowedOrigins(),
-        ...(process.env.CORS_ORIGIN?.split(",").map((o) => o.trim()) ?? []),
-      ];
-      if (!origin || allowed.includes("*")) return origin || "*";
-      // Empty for a disallowed origin, so the browser blocks the response.
-      return allowed.includes(origin) ? origin : "";
-    },
-    allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
-    allowHeaders: ["Content-Type", "Authorization", "x-api-key", "Cookie"],
-    credentials: true,
-  }),
-);
+app.use("/*", async (c, next) => {
+  const origin = c.req.header("origin");
+  // CORS_ORIGIN: comma-separated sites embedding the file uploader.
+  const allowed = [
+    ...allowedOrigins(),
+    ...(process.env.CORS_ORIGIN?.split(",").map((o) => o.trim()) ?? []),
+  ];
+  const allow = !origin || allowed.includes("*") ? origin || "*" : allowed.includes(origin) ? origin : "";
+  const apply = (headers: Headers) => {
+    if (!allow) return;
+    headers.set("Access-Control-Allow-Origin", allow);
+    headers.set("Access-Control-Allow-Credentials", "true");
+    headers.append("Vary", "Origin");
+  };
+  if (c.req.method === "OPTIONS") {
+    const headers = new Headers();
+    apply(headers);
+    if (allow) {
+      headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
+      headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, x-api-key, Cookie");
+    }
+    return new Response(null, { status: 204, headers });
+  }
+  const response = await next();
+  if (!allow) return response;
+  const headers = new Headers(response.headers);
+  apply(headers);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+});
 
 // Public routes are rate limited here or in the media app; protected ones by
 // Better Auth's API key plugin.
@@ -120,7 +133,7 @@ app.all("/b/:bucketId/*", async (c) => {
       403,
     );
   }
-  return (instance ? app : context.app).fetch(new Request(url, c.req.raw), scope.env);
+  return (instance ? app : context.app).fetch(requestBelowPrefix(c.req.raw, `/b/${bucketId}`), scope.env);
 });
 
 // Everything else is the default bucket's media, or the bucket of the
@@ -152,17 +165,16 @@ app.all("*", async (c) => {
  * that need no auth at all.
  */
 async function keyScope(
-  c: Context,
+  c: Ctx,
 ): Promise<Response | { pin: string | null; env: unknown }> {
   const env = c.env as { preAuth?: PreAuth } | undefined;
   if (env?.preAuth) return { pin: pinOf(env.preAuth), env };
   if (!c.req.header("Authorization") && !c.req.header("x-api-key")) return { pin: null, env };
-  const authed = c as unknown as Context<AuthVariables>;
-  const result = await authenticateRequest(authed);
+  const result = await authenticateRequest(c);
   if (result instanceof Response) return result;
   // An invalid key: the bucket's app answers it (401 where auth is needed).
   if (!result) return { pin: null, env };
-  const preAuth: PreAuth = { user: authed.get("user"), apiKey: authed.get("apiKey") };
+  const preAuth: PreAuth = { user: c.get("user") ?? null, apiKey: c.get("apiKey") ?? null };
   return { pin: pinOf(preAuth), env: { ...env, preAuth } };
 }
 

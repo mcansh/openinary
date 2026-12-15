@@ -1,5 +1,5 @@
-import type { Context } from "hono";
-import { getConnInfo } from "@hono/node-server/conninfo";
+import type { Ctx } from "../http/app";
+import { peerOf } from "../http/peer";
 
 // Loopback, RFC 1918, IPv6 ULA and link-local, plain or IPv4-mapped.
 const PRIVATE_PEER =
@@ -13,13 +13,8 @@ const PRIVATE_PEER =
  */
 // ponytail: "private peer" stands in for "trusted proxy". Add an explicit
 // TRUSTED_PROXIES list if someone fronts this with a proxy on a public address.
-export function clientIp(c: Context): string {
-  let peer: string | undefined;
-  try {
-    peer = getConnInfo(c).remote.address;
-  } catch {
-    // No Node socket, e.g. app.request() in tests.
-  }
+export function clientIp(c: Ctx): string {
+  const peer = peerOf(c.req.raw);
   if (peer && !PRIVATE_PEER.test(peer)) return peer;
   const forwarded = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
   if (forwarded) return forwarded;

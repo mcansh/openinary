@@ -1,9 +1,9 @@
-import { test } from "node:test";
+import { createApp } from "../http/app";
+import { test } from "remix/test";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Hono } from "hono";
 import { derivativeCachePath, enginePathsIn } from "@openinary/core";
 import { createStorageRoute } from "./storage";
 
@@ -16,7 +16,7 @@ async function localApp() {
   const store = {
     deleteJobsByFilePath: async (filePath: string) => (jobsDeleted.push(filePath), 1),
   };
-  const app = new Hono().route(
+  const app = createApp().route(
     "/storage",
     createStorageRoute({ storage: null, queue: { store }, paths } as any),
   );

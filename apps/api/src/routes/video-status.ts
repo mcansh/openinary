@@ -1,4 +1,4 @@
-import { type Context, Hono } from "hono";
+import { createApp, type Ctx } from "../http/app";
 import {
   type RouteDeps,
   derivativeCachePath,
@@ -18,14 +18,14 @@ import { deliveryTarget } from "@openinary/core/url";
 
 export function createVideoStatusRoute(deps: RouteDeps) {
   const { storage, queue: videoJobQueue, paths } = deps;
-  const videoStatus = new Hono();
+  const videoStatus = createApp();
 
   /**
    * GET /video-status/{path}/size: the transformed video's size. Dispatched
    * from "/*" below: a "/*\/size" route only matched a path one segment deep,
    * so "/w_640/clip.mp4/size" fell through to the status of "clip.mp4/size".
    */
-  async function sizeResponse(c: Context) {
+  async function sizeResponse(c: Ctx) {
     const path = c.req.path;
     const { filePath, params } = deliveryTarget(requestStorageKey(c).replace(/\/size$/, ""));
 

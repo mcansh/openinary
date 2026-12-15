@@ -1,6 +1,7 @@
 import "dotenv/config";
-import { serve } from "@hono/node-server";
+import { serve } from "remix/node-fetch-server";
 import app from "./index";
+import { setPeer } from "./http/peer";
 import { claimSetup, getDatabase, hasAdmin, syncApiKeyRateLimits } from "shared";
 import { getAuth } from "shared/auth";
 import { randomUUID } from "crypto";
@@ -167,12 +168,19 @@ async function initializeAuth() {
 
 const port = Number(process.env.PORT) || 3000;
 
-serve({
-  fetch: app.fetch,
+const server = await serve({
   port,
+  fetch(request, client) {
+    setPeer(request, client.address);
+    return app.fetch(request);
+  },
+  onError(error) {
+    logger.error({ error: serializeError(error) }, "Request failed");
+    return new Response("Internal Server Error", { status: 500 });
+  },
 });
 
-logger.info({ port }, "Server running");
+logger.info({ port: server.port }, "Server running");
 
 // Not awaited, so the healthcheck answers while these run.
 void initTelemetry();
@@ -183,7 +191,17 @@ void initializeAuth();
 // picks them up instead of waiting out the orphan reset.
 function shutdown(signal: string) {
   logger.info(`${signal} received, shutting down gracefully...`);
-  void stopBucketQueues()
+  const stopListening = server.stop().catch((error: unknown) => {
+    logger.error({ error: serializeError(error) }, "Failed to stop the HTTP server");
+  });
+  const force = new Promise<void>((resolve) => setTimeout(resolve, 10_000)).then(() => {
+    if (server.pendingRequests > 0) return server.stop(true);
+  });
+  void Promise.race([stopListening, force])
+    .catch((error: unknown) => {
+      logger.error({ error: serializeError(error) }, "Failed to drain open requests");
+    })
+    .then(() => stopBucketQueues())
     .catch((error: unknown) => {
       logger.error({ error: serializeError(error) }, "Failed to release running video jobs");
     })
