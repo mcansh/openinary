@@ -20,7 +20,7 @@ API_SECRET=$(openssl rand -hex 32)
 | `MODE` | `fullstack` | `fullstack` runs API and dashboard. `api` runs the API alone and generates a key on first boot |
 | `PORT` | `3000` | Port the API listens on. See [ports under Docker](#ports-under-docker) |
 | `BETTER_AUTH_URL` | `http://localhost:3000` | Public base URL, used for auth callbacks and CORS |
-| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:3000` | Base URL the browser uses to reach the API. Baked in as `/api` in the bundled `full` image, since nginx proxies the API there. Setting it at runtime has no effect in that image |
+| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:3000` | Unused by the self-hosted dashboard, which calls `/api` on its own origin. Older images baked this in at build time |
 | `CORS_ORIGIN` | | Extra allowed origins, comma-separated. `http://localhost:3000`, `http://localhost:3001` and `BETTER_AUTH_URL` are always allowed. Avoid `*` |
 | `API_SECRET` | | Signs [signed URLs](/media-transformations/signed-urls) and presigned uploads. At least 16 characters; `openssl rand -hex 32` gives a strong one. Required for `/authenticated/*` and [presigned uploads](/guides/file-uploader) |
 | `DB_PATH` | `/app/data/auth.db` in Docker, `data/auth.db` from source | SQLite database path. Only needed for a non-standard mount |
@@ -31,7 +31,7 @@ API_SECRET=$(openssl rand -hex 32)
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `MAX_FILE_SIZE_MB` | `50` | Maximum upload size. This is the only ceiling: nginx in the `full` image passes bodies through without a limit of its own |
+| `MAX_FILE_SIZE_MB` | `50` | Maximum upload size. This is the only ceiling in both images |
 | `PUBLIC_RATE_LIMIT_MAX` | `100` | Requests per client IP per window on public routes (`/t/*`, `/authenticated/*`, `/download*`, `/video-status`, `/queue/events`, presigned `POST /upload`, `/health`). Counted in memory, per process |
 | `PUBLIC_RATE_LIMIT_WINDOW_MS` | `60000` | Window length in milliseconds. `60000` is a minute, `300000` five, `3600000` an hour |
 | `API_KEY_RATE_LIMIT_MAX` | `100` | Requests each API key may make per window. Over it, the key gets `429` with `Retry-After`. `0` turns the limit off, for example for a one-off bulk migration. Applied to existing keys at startup; a key whose limit was changed in the database keeps it. Unset it to go back to the default |
@@ -79,7 +79,7 @@ The repository's `docker-compose.yml` passes only the variables it lists, and no
 
 ### Ports under Docker
 
-`PORT` applies when running from source. Both Compose profiles publish `3000:3000` without passing `PORT` through, and in the `full` image the API is pinned to an internal port behind nginx. Setting it there either does nothing or breaks the published mapping. Change the port mapping instead, or in a `create-openinary` project set `OPENINARY_PORT` in `.env`.
+`PORT` applies when running from source and inside both images: the one process listens on it. Both Compose profiles publish `3000:3000` and the images default `PORT` to 3000. Change the published mapping together with `PORT`, or in a `create-openinary` project set `OPENINARY_PORT` in `.env`.
 
 ## Related
 
@@ -118,6 +118,6 @@ The repository's `docker-compose.yml` passes only the variables it lists, and no
 
 - **Secret resolution**: `BETTER_AUTH_SECRET` from the environment, then `apps/api/.env`, then `/app/data/.secret`, else generated and saved there. Once a database has been used with a secret, a different one stops startup with `BETTER_AUTH_SECRET mismatch`. Never rotate it as a fix.
 - **Compose**: the repository's `docker-compose.yml` forwards only the variables it lists. A `create-openinary` project loads the whole `.env`. Check what reaches the container with `docker compose config`.
-- **Ports inside the full image**: nginx on 3000 (published, it also serves the dashboard's static files), the API on 3002. Change the published port, never `PORT`.
+- **Ports inside the full image**: one Node process on 3000 serves the dashboard and the API. `DASHBOARD_ROOT` is `/app/web`. Change the published port together with `PORT`.
 - **Initial API key** (API-only, or `OPENINARY_GENERATE_API_KEY=true`): `docker compose logs | grep "API Key:"`. It is shown once and is the user's: tell them where it is, don't repeat it.
 - **Check startup**: `curl -s http://localhost:3000/health`.

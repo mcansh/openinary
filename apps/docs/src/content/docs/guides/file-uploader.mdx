@@ -87,7 +87,7 @@ Your API key never leaves your backend: only your server calls `POST /upload/sig
   <Step title="Set your environment variables">
     ```bash title=".env.local"
     # Public, the browser calls this Openinary API directly for the upload
-    # /api is required in full stack mode (nginx only exposes the API under /api); drop it for API-only deployments
+    # /api is required in full stack mode (the dashboard owns the root); drop it for API-only deployments
     NEXT_PUBLIC_OPENINARY_URL=https://your-domain.com/api
     
     # Secret, server only, an Openinary API key, never exposed to the browser
@@ -286,7 +286,7 @@ HEIC and HEIF files are converted to JPEG server-side, so the returned `path` ma
   </Accordion>
 
   <Accordion title="signUpload throws 'Failed to sign upload (HTTP 404)', or the response is a redirect to /login">
-    `NEXT_PUBLIC_OPENINARY_URL` is pointing at a full-stack instance's bare domain. In full stack mode the API only lives under `/api` (nginx routes everything else to the web dashboard), so append `/api` to the URL, see the note in [Set your environment variables](#installation). API-only deployments don't need the suffix.
+    `NEXT_PUBLIC_OPENINARY_URL` is pointing at a full-stack instance's bare domain. In full stack mode the API only lives under `/api` (everything else is the dashboard), so append `/api` to the URL, see the note in [Set your environment variables](#installation). API-only deployments don't need the suffix.
   </Accordion>
 
   <Accordion title="File rejected before upload">

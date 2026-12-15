@@ -1,8 +1,9 @@
-# Multi-stage build for a monolithic image: the API, and nginx serving the
-# static dashboard in front of it
+# Multi-stage build for a monolithic image: one Node process serves the API
+# and the static dashboard. DASHBOARD_ROOT tells the server to do the work
+# nginx used to do.
 
 # Stage 1: Build API
-FROM node:22.24.0-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS api-builder
+FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS api-builder
 RUN corepack enable && corepack prepare pnpm@10.13.1 --activate
 
 WORKDIR /app
@@ -52,7 +53,7 @@ RUN pnpm --filter api deploy --legacy --prod \
     rm -rf /prod/api/node_modules/.pnpm/*musl*
 
 # Stage 2: Build Web
-FROM node:22.24.0-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS web-builder
+FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS web-builder
 ARG NEXT_PUBLIC_API_BASE_URL="/api"
 ARG IMAGE_TAG="latest"
 RUN corepack enable && corepack prepare pnpm@10.13.1 --activate
@@ -85,7 +86,8 @@ RUN pnpm install --filter web... --frozen-lockfile --prod=false
 RUN pnpm --filter "web^..." build
 
 ENV NODE_ENV=production
-# Baked into the static app: "/api" is same-origin, behind nginx.
+# The dashboard calls /api on its own origin. The build arg is accepted so
+# existing compose files that pass it still build.
 ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
 ENV IMAGE_TAG=${IMAGE_TAG}
 RUN pnpm --filter web build
@@ -107,13 +109,12 @@ RUN groupadd --gid 1000 node && useradd --uid 1000 --gid node --shell /bin/bash 
 # Runtime args only - will be overridden by docker-compose environment
 ARG IMAGE_TAG="latest"
 
-# nginx and supervisor run the two processes, ffmpeg's runtime libraries
-# (see scripts/build-ffmpeg.sh), sqlite3 for the backup and integrity commands
-# the docs give, and jemalloc, which replaces glibc malloc to avoid RSS bloat
-# from arena fragmentation under sharp/libvips and ffmpeg workloads (freed
-# memory not returned to the OS)
+# ffmpeg's runtime libraries (see scripts/build-ffmpeg.sh), sqlite3 for the
+# backup and integrity commands the docs give, and jemalloc, which replaces
+# glibc malloc to avoid RSS bloat from arena fragmentation under sharp/libvips
+# and ffmpeg workloads (freed memory not returned to the OS)
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      nginx supervisor libx264-164 libvpx7 libopus0 libdav1d6 sqlite3 libjemalloc2 && \
+      libx264-164 libvpx7 libopus0 libdav1d6 sqlite3 libjemalloc2 && \
     rm -rf /var/lib/apt/lists/* && \
     ln -sf "$(dpkg -L libjemalloc2 | grep 'libjemalloc\.so\.2$')" /usr/lib/libjemalloc.so.2
 
@@ -133,7 +134,7 @@ COPY --from=api-builder /prod/api ./apps/api/
 # (configuration/database.mdx), the path images before the two-stage build had.
 RUN mkdir -p /app/packages && ln -s /app/apps/api/node_modules/shared /app/packages/shared
 
-# The dashboard: static files nginx serves
+# The dashboard. The API serves these files when DASHBOARD_ROOT is set.
 COPY --from=web-builder /app/apps/web/dist /app/web
 
 # Copy the startup scripts
@@ -145,20 +146,13 @@ RUN echo "${IMAGE_TAG}" > /app/version.txt && \
     cat /app/version.txt
 
 # Create necessary directories with proper ownership (ciblé uniquement sur les répertoires d'écriture)
-RUN mkdir -p /app/apps/api/cache /app/apps/api/public /app/data /app/web-standalone/data /var/log/supervisor && \
+RUN mkdir -p /app/apps/api/cache /app/apps/api/public /app/data /app/web-standalone/data && \
     chown -R node:node /app/apps/api/cache /app/apps/api/public /app/data /app/web-standalone/data
 
 # CRLF to LF, in case the checkout was made on Windows
 RUN chmod +x /app/scripts/init-env-wrapper.sh && \
     sed -i 's/\r$//' /app/scripts/init-env-wrapper.sh
 
-# Copy nginx configuration
-COPY docker/nginx.conf /etc/nginx/nginx.conf
-
-# Create supervisor configuration
-COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
-
-# Expose port
 EXPOSE 3000
 
 ENV NODE_ENV=production
@@ -168,7 +162,13 @@ ENV BETTER_AUTH_SECRET=""
 # BETTER_AUTH_URL is left to runtime so the same image deploys anywhere.
 ENV MODE="fullstack"
 ENV DB_PATH="/app/data/auth.db"
+ENV DASHBOARD_ROOT="/app/web"
+ENV PORT="3000"
 
-# The wrapper is sourced so the secret it settles on reaches supervisord.
-CMD ["/bin/sh", "-c", ". /app/scripts/init-env-wrapper.sh && cd /app && node scripts/secure-db.js && exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf"]
+USER node
+
+WORKDIR /app/apps/api
+
+# The wrapper is sourced so the secret it settles on reaches node.
+CMD ["/bin/sh", "-c", ". /app/scripts/init-env-wrapper.sh && node /app/scripts/secure-db.js && exec node dist/server.js"]
 

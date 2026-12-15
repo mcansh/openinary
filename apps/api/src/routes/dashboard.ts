@@ -6,7 +6,7 @@ import { getAuth, getAuthPolicy } from "shared/auth";
 /**
  * What the dashboard's own Next.js server used to answer, before the dashboard
  * became a static app: Better Auth, first-run setup, and the version check.
- * Mounted at the root; nginx forwards /api/auth/* with its prefix (Better
+ * Mounted at the root; the full image forwards /api/auth/* with its prefix (Better
  * Auth's basePath) and /api/check-setup, /api/version without it.
  */
 const dashboard = createApp();

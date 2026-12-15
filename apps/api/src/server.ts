@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { serve } from "remix/node-fetch-server";
 import app from "./index";
+import { frontDoor } from "./http/dashboard";
 import { setPeer } from "./http/peer";
 import { claimSetup, getDatabase, hasAdmin, syncApiKeyRateLimits } from "shared";
 import { getAuth } from "shared/auth";
@@ -21,8 +22,8 @@ import { onboardingSince } from "./routes/onboarding";
 
 // A promise rejected with nobody listening is a bug (a missing await or
 // .catch). Node exits on one by default, as it did before this handler; this
-// keeps that (state after an unknown failure can't be trusted, and the
-// supervisor restarts us) but logs it through the structured logger first,
+// keeps that (state after an unknown failure can't be trusted) but logs it
+// through the structured logger first,
 // with the stack, instead of Node's bare dump.
 process.on("unhandledRejection", (reason: unknown) => {
   logger.fatal(
@@ -39,8 +40,8 @@ if (getSharedStorage()) await clearAllCache(enginePaths.cache);
 // resume. Not awaited, so the server (and its healthcheck) comes up while
 // Postgres is still being reached. It rejects when the database can't be
 // opened (a failed orphan-reset query alone is logged and the worker starts
-// anyway). Without a database there is nothing to run: exit, and let the
-// supervisor restart us, as a failed open at import did before.
+// anyway). Without a database there is nothing to run: exit, as a failed
+// open at import did before.
 startBucketQueues().catch((error: unknown) => {
   logger.error(
     { error: error instanceof Error ? error.message : String(error) },
@@ -172,7 +173,7 @@ const server = await serve({
   port,
   fetch(request, client) {
     setPeer(request, client.address);
-    return app.fetch(request);
+    return frontDoor(app, process.env.DASHBOARD_ROOT, request);
   },
   onError(error) {
     logger.error({ error: serializeError(error) }, "Request failed");

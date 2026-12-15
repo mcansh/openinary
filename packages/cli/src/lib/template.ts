@@ -98,6 +98,7 @@ export const KNOWN_COMPOSE_TEMPLATES = new Set([
   "08fc4e2d631a4a49b771818d681c5a95ec592333f049ba2891691bfb529f1b62", // 2d9f8cf
   "da4d198034aff315861aac22ae0e7018638c0e114e51effac3020ea6a3a6ad10", // env_file: .env
   "97f0f98cbbaa2372ae38f5f99a4dd6eb8720866fcede3b73fcc8ac81a01e8bcd", // BETTER_AUTH_INTERNAL_URL on 3002
+  "3e66b66b5e423ac0709939a4c336aacfad4c3dcb09e7caf54409c57ebad06e1d", // one process, internal URL on 3000
 ]);
 
 export const sha256 = (text: string) =>

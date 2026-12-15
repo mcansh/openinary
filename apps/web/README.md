@@ -40,7 +40,7 @@ app/
 └── *.tsx              # Assets, get started, settings, queue, auth
 ```
 
-In development Vite forwards `/api` to the API on 3000 the way nginx does in
+In development Vite forwards `/api` to the API on 3000 the way the full image does in
 the Docker image: `/api/auth/*` as is, every other `/api/*` without the prefix.
 The browser always calls `/api/...`, so a same-origin host does not need
 `NEXT_PUBLIC_API_BASE_URL`.
