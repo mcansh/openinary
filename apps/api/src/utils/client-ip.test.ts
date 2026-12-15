@@ -14,7 +14,7 @@ test("forwarding headers are ignored from a public peer (an exposed API)", async
   assert.equal(await ipFor("203.0.113.7", { "x-real-ip": "1.2.3.4" }), "203.0.113.7");
 });
 
-test("forwarding headers are believed from a private peer (the bundled nginx)", async () => {
+test("forwarding headers are believed from a private peer", async () => {
   assert.equal(await ipFor("127.0.0.1", { "x-forwarded-for": "1.2.3.4, 10.0.0.2" }), "1.2.3.4");
   assert.equal(await ipFor("::ffff:172.18.0.3", { "x-real-ip": "1.2.3.4" }), "1.2.3.4");
   assert.equal(await ipFor("127.0.0.1", {}), "127.0.0.1");

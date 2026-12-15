@@ -7,7 +7,7 @@ const PRIVATE_PEER =
 
 /**
  * The caller's address. X-Forwarded-For / X-Real-IP are only believed from a
- * private peer (the bundled nginx, a proxy on the same network): an API
+ * private peer (a proxy on the same network): an API
  * exposed directly would otherwise let any client pick a fresh address per
  * request and walk past the rate limits.
  */

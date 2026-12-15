@@ -3,7 +3,7 @@
 # sources and every devDependency stay behind in the build stage.
 
 # Stage 1: build
-FROM node:22.24.0-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS build
+FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS build
 
 # Enable Corepack to use the pnpm version specified in package.json
 RUN corepack enable && corepack prepare pnpm@10.13.1 --activate

@@ -10,7 +10,7 @@ test("isNewer compares x.y.z", async () => {
 });
 
 // The dashboard's sign-in and setup used to be Next.js routes: they now
-// answer on the API, at the paths nginx forwards to it.
+// answer on the API, at the paths the full image forwards to it.
 test("setup, then Better Auth signs the admin in", async () => {
   await useTestDatabase("sqlite");
   process.env.BETTER_AUTH_SECRET = "x".repeat(32);

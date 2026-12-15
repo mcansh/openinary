@@ -52,7 +52,7 @@ On Next.js the route handler and the uploader live in one project, which changes
     OPENINARY_API_KEY=your-openinary-api-key
     ```
 
-    `YOUR_OPENINARY_URL` is `https://cdn.openinary.dev` on Cloud. Self-hosted, it's your own domain, plus `/api` in full stack mode where nginx reserves the root for the dashboard.
+    `YOUR_OPENINARY_URL` is `https://cdn.openinary.dev` on Cloud. Self-hosted, it's your own domain, plus `/api` in full stack mode where the dashboard owns the root.
 
     The API key mints upload signatures, so it is a secret. Vite inlines every `VITE_*` variable into the bundle, so keep the key out of `VITE_*`, out of client code, and out of the repository.
   </Step>

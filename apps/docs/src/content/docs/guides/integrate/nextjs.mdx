@@ -42,7 +42,7 @@ Using Vite, Remix, or any React app whose backend isn't Next.js? See [Integrate 
     OPENINARY_API_KEY=your-openinary-api-key
     ```
 
-    `YOUR_OPENINARY_URL` is `https://cdn.openinary.dev` on Cloud. Self-hosted, it's your own domain, plus `/api` in full stack mode where nginx reserves the root for the dashboard.
+    `YOUR_OPENINARY_URL` is `https://cdn.openinary.dev` on Cloud. Self-hosted, it's your own domain, plus `/api` in full stack mode where the dashboard owns the root.
 
     The API key mints upload signatures, so it is a secret. Keep it out of `NEXT_PUBLIC_*`, out of client code, out of the repository. Confirm `.env.local` is gitignored.
   </Step>

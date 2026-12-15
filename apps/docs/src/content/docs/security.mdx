@@ -14,7 +14,7 @@ curl -H "Authorization: Bearer your_api_key" \
   http://localhost:3000/api/upload
 ```
 
-The `/api` prefix is for the full stack image, where nginx serves the dashboard at the root; API-only instances answer at `/upload`. The auth layer is [Better Auth](https://www.better-auth.com) on that database.
+The `/api` prefix is for the full stack image, where the same process serves the dashboard at the root; API-only instances answer at `/upload`. The auth layer is [Better Auth](https://www.better-auth.com) on that database.
 
 ## API keys
 
@@ -72,18 +72,16 @@ door, no sniffing on the way out.
 
 ## Docker security
 
-The two images differ here, and the difference matters when you pick one.
+Both images run as the same user.
 
 | Image                        | Runs as          |
 | ---------------------------- | ---------------- |
 | `openinary/openinary-api`    | `node`, non-root |
-| `openinary/openinary` (full) | `root`           |
+| `openinary/openinary` (full) | `node`, non-root |
 
-The `full` image bundles nginx and supervisord alongside the app and sets no
-`USER`, so every process in it runs as root. Application directories are owned by
-`node`, but that does not change which user the processes run under. If running
-non-root is a requirement for you, deploy the `api` image and put your own reverse
-proxy in front of it.
+Both images set `USER node`. Writable directories (`/app/data`, cache, public)
+are owned by that user. Put your own reverse proxy in front when you want TLS
+or a private network in front of the process.
 
 Mount the `/app/data` volume with appropriate host permissions. Neither image
 needs a privileged container or extra capabilities.

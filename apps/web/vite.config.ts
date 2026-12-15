@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [svgSprite(), remix({ server: false })],
   server: {
     port: 3001,
-    // nginx in the full image does the same split: Better Auth keeps its
+    // The full image does the same split: Better Auth keeps its
     // /api/auth prefix, every other /api route loses it.
     proxy: {
       "/api/auth": "http://127.0.0.1:3000",
