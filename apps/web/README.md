@@ -1,12 +1,13 @@
 # web
 
-The self-hosted Openinary dashboard: a static React app (Vite, TanStack Router)
-for browsing media, managing API keys and watching the video queue. Everything
-it shows comes from `apps/api` over HTTP, sign-in included: the API serves
-Better Auth at `/api/auth`, first-run setup and the version check.
+The self-hosted Openinary dashboard. It is a Remix single-page app built with
+[Pitlane](https://pitlane.tools) (`pitlane/vite-plugin-remix` in SPA mode,
+`pitlane/theme`) and icons from
+[`@mcansh/vite-plugin-svg-sprite`](https://github.com/mcansh/vite-plugin-svg-sprite).
+The cloud dashboard still uses `@openinary/dashboard`.
 
-Most of the interface comes from [`@openinary/ui`](../../packages/ui). Fix a
-component there and it lands here and in the Cloud dashboard at once.
+Everything on screen comes from `apps/api` over HTTP, sign-in included. The API
+serves Better Auth at `/api/auth`, first-run setup and the version check.
 
 ## Develop
 
@@ -23,27 +24,29 @@ pnpm dev:web
 ```
 
 Then open <http://localhost:3001>. Port 3000 is the API, not the dashboard.
+Sign-in cookies follow `BETTER_AUTH_URL`, which should be that same origin.
 
 On a fresh database the app redirects to `/setup` to create the first admin
-account. See [Local Development](https://openinary.dev/docs/local-development)
-for the full setup.
+account.
 
 ## Layout
 
 ```bash
-src/
-├── router.tsx        # Every route and its redirects
-├── pages/            # Login, setup, invite, Get started home, queue inspector
-├── components/       # Shell, sidebar, settings tabs, the @openinary/dashboard adapter
-└── lib/nav.tsx       # next/navigation's API over TanStack Router, for shared code
+app/
+├── entry.browser.tsx  # remix/spa run()
+├── router.tsx         # Routes, redirects, the signed-in shell
+├── theme.ts           # pitlane/theme tokens
+├── icons/             # SVGs combined into one sprite
+└── *.tsx              # Assets, get started, settings, queue, auth
 ```
 
 In development Vite forwards `/api` to the API on 3000 the way nginx does in
 the Docker image: `/api/auth/*` as is, every other `/api/*` without the prefix.
+The browser always calls `/api/...`, so a same-origin host does not need
+`NEXT_PUBLIC_API_BASE_URL`.
 
-## Environment
+## What this pass leaves to the React dashboard
 
-`NEXT_PUBLIC_API_BASE_URL` is baked in at build time (`vite.config.ts`): `/api`
-in the bundled `full` Docker image, where nginx serves this app and proxies the
-API under that path. Auth variables belong to the API. See
-[Server Configuration](https://openinary.dev/docs/configuration/server).
+Drag-and-drop moves, the command palette, the full asset inspector, thumbnail
+virtualization, and the exact v31 layout stay in `@openinary/dashboard` for
+the cloud apps. This app covers the same routes and talks to the same endpoints.

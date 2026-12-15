@@ -1,25 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createElement } from "react";
-import { renderToString } from "react-dom/server";
 
-import { adapter, rememberHasApiKey } from "@/components/dashboard-providers";
-
-function hasApiKey(client: QueryClient) {
-  let value: boolean | undefined;
-  function Probe() {
-    value = adapter.useHasApiKey();
-    return null;
-  }
-  renderToString(createElement(QueryClientProvider, { client }, createElement(Probe)));
-  return value;
-}
+import { hasApiKey } from "../app/has-api-key.ts";
+import { renamedTab } from "../app/routes.ts";
 
 test("the checklist sees a key as soon as the API keys page lists one", () => {
-  const client = new QueryClient();
-  rememberHasApiKey(client, 0);
-  assert.equal(hasApiKey(client), false);
-  rememberHasApiKey(client, 1);
-  assert.equal(hasApiKey(client), true);
+  assert.equal(hasApiKey(0), false);
+  assert.equal(hasApiKey(1), true);
+});
+
+test("old settings bookmarks still resolve", () => {
+  assert.equal(renamedTab("account"), "profile");
+  assert.equal(renamedTab("workspace"), "general");
+  assert.equal(renamedTab("users"), "members");
+  assert.equal(renamedTab("team"), "members");
+  assert.equal(renamedTab("logs"), "activity");
+  assert.equal(renamedTab("storage"), "buckets");
+  assert.equal(renamedTab("profile"), null);
 });

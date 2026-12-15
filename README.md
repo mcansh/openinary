@@ -40,7 +40,7 @@ npx create-openinary
 
 Follow the prompts to choose full stack vs. API-only and, optionally, S3-compatible storage. It scaffolds a project, writes a `docker-compose.yml` and `.env`, and starts the containers. Once it finishes, your Openinary instance is running at http://localhost:3000.
 
-The self-hosted API is one Remix server (`remix/router` on Node.js 24.3+). It answers the HTTP API and, once the dashboard rewrite lands, the admin UI. That UI is built with [Pitlane](https://github.com/mcansh/pitlane) (`pitlane/vite-plugin-remix`, `pitlane/assets`, `pitlane/theme`) and icons from [`@mcansh/vite-plugin-svg-sprite`](https://github.com/mcansh/vite-plugin-svg-sprite).
+The self-hosted API is one Remix server (`remix/router` on Node.js 24.3+). The admin UI in `apps/web` is a Remix single-page app on that API, built with [Pitlane](https://pitlane.tools) (`pitlane/vite-plugin-remix`, `pitlane/theme`) and icons from [`@mcansh/vite-plugin-svg-sprite`](https://github.com/mcansh/vite-plugin-svg-sprite). The cloud apps still use `@openinary/dashboard`.
 
 To get the full CLI suite (`start`, `stop`, `upgrade`, ...), install it globally:
 
