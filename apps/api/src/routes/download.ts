@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { type RouteDeps, logger, serializeError, pathBelowMount } from "@openinary/core";
+import { type RouteDeps, logger, serializeError } from "@openinary/core";
+import { requestStorageKey } from "../utils/request-path";
 import { createReadStream } from "fs";
 import { stat } from "fs/promises";
 import { Readable } from "stream";
@@ -16,7 +17,7 @@ export function createDownloadRoute(deps: RouteDeps) {
    * Public route, consistent with /t/* which is also public.
    */
   download.get("/*", async (c) => {
-    const filePath = pathBelowMount(c);
+    const filePath = requestStorageKey(c);
 
     if (!filePath) {
       return c.text("File path is required", 400);

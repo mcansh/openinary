@@ -1,0 +1,5 @@
+ts	phase	decision	why	evidence	result
+2026-12-15T22:34:42Z	start	Remix port of self-hosted Openinary, this run	Logan asked for stacked PRs on mcansh/openinary and Pitlane for the dashboard	agent run	open
+2026-12-15T22:34:42Z	frame	Done means one Remix server for the API and the dashboard, tests at least as strong, CI green on the fork	Self-hosted only. Cloud, marketing, docs, and telemetry stay. Dashboard package stays for the cloud apps.	packages/core 236, shared 97, api 83, web 1, dashboard 11 before the port	baseline recorded
+2026-12-15T22:34:42Z	frame	Dashboard and Vite setup will use Pitlane 1.0.0-alpha.4 and the SVG sprite plugin	Logan decided that after the port was framed. API PRs keep the fetch handler shape Pitlane's dev server loads.	pitlane 1.0.0-alpha.4, examples/remix-v3-pitlane	noted, lands in the UI PR
+2026-12-15T22:34:42Z	pr1	Delivery helpers take a web Request and return a Response. Hono mounts the handler.	Core should not import Hono, and the existing Hono apps have to keep answering the same URLs.	packages/core/src/routes/delivery.ts	core 237 pass, api 84 pass

@@ -4,7 +4,8 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Hono } from "hono";
-import { createTransformRoute, derivativeCachePath, enginePathsIn } from "@openinary/core";
+import { derivativeCachePath, enginePathsIn } from "@openinary/core";
+import { mountTransform } from "../utils/mount-transform";
 import { createVideoStatusRoute } from "./video-status";
 
 const estimate = {
@@ -31,9 +32,10 @@ for (const prefix of ["", "/b/acme"]) {
     };
     const storage = { existsOriginal: async () => true, exists: async () => false };
     const deps = { storage, queue, paths: enginePathsIn(tmpdir()) } as any;
-    const app = new Hono()
-      .route(`${prefix}/t`, createTransformRoute(deps, prefix))
-      .route(`${prefix}/video-status`, createVideoStatusRoute(deps));
+    const app = mountTransform(new Hono(), `${prefix}/t`, deps, prefix).route(
+      `${prefix}/video-status`,
+      createVideoStatusRoute(deps),
+    );
 
     const queued = await app.request(`${prefix}/t/w_640,q_80/videos/clip.mp4`);
     assert.equal(queued.status, 202);

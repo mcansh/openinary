@@ -30,7 +30,7 @@ export function measureDelivery(route: DeliveryRoute) {
         path,
         method: c.req.method,
         status: c.res.status,
-        outcome: transformOutcome(c),
+        outcome: transformOutcome(c.req.raw),
         durationMs: Math.round((performance.now() - start) * 100) / 100,
         dashboard: isDashboardTraffic(c.req.header("Cookie")),
       });

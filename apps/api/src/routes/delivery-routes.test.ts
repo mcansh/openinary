@@ -4,7 +4,8 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Hono } from "hono";
-import { createTransformRoute, enginePathsIn } from "@openinary/core";
+import { enginePathsIn } from "@openinary/core";
+import { mountTransform } from "../utils/mount-transform";
 import { sign } from "@openinary/core/url";
 import { createAuthenticatedRoute } from "./authenticated";
 import { createDownloadRoute } from "./download";
@@ -50,9 +51,10 @@ test("routes read the path below their own mount, not a hard-coded one", async (
     paths: enginePathsIn(tmpdir()),
     apiSecret: SECRET,
   } as any;
-  const app = new Hono()
-    .route("/b/:bucket/t", createTransformRoute(deps))
-    .route("/signed", createAuthenticatedRoute(deps));
+  const app = mountTransform(new Hono(), "/b/:bucket/t", deps).route(
+    "/signed",
+    createAuthenticatedRoute(deps),
+  );
 
   await app.request("/b/acme/t/w_300/t/photo.png");
   await app.request(`/signed/s--${signature("w_300", "t/photo.png")}/w_300/t/photo.png`);
@@ -70,9 +72,10 @@ test("a 400 from the service is a 400 on both /t and /authenticated", async () =
     await mkdir(join(paths.public, "audio"), { recursive: true });
     await writeFile(join(paths.public, "audio", "sfx.wav"), "RIFF");
     const deps = { storage: null, queue: {}, paths, apiSecret: SECRET } as any;
-    const app = new Hono()
-      .route("/t", createTransformRoute(deps))
-      .route("/authenticated", createAuthenticatedRoute(deps));
+    const app = mountTransform(new Hono(), "/t", deps).route(
+      "/authenticated",
+      createAuthenticatedRoute(deps),
+    );
     assert.equal((await app.request("/t/w_500/audio/sfx.wav")).status, 400);
     const signed = signature("w_500", "audio/sfx.wav");
     assert.equal((await app.request(`/authenticated/s--${signed}/w_500/audio/sfx.wav`)).status, 400);
@@ -92,8 +95,7 @@ test("no delivery route reads outside the public folder", async () => {
     await writeFile(join(dir, "secret.txt"), "secret");
     await writeFile(join(paths.public, "ok.txt"), "ok");
     const deps = { storage: null, queue: {}, paths, apiSecret: SECRET } as any;
-    const app = new Hono()
-      .route("/t", createTransformRoute(deps))
+    const app = mountTransform(new Hono(), "/t", deps)
       .route("/authenticated", createAuthenticatedRoute(deps))
       .route("/download", createDownloadRoute(deps))
       .route("/download-folder", createDownloadFolderRoute(deps));

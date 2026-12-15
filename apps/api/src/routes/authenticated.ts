@@ -3,9 +3,9 @@ import {
   TransformService,
   logger,
   serializeError,
-  pathBelowMount,
   respond,
 } from "@openinary/core";
+import { requestStorageKey } from "../utils/request-path";
 import type { MediaDeps } from "../media-app";
 import { verifySignature, sanitizeFilePath } from "../utils/signature";
 import { SIGNATURE_LENGTH, splitTransformPath } from "@openinary/core/url";
@@ -15,7 +15,7 @@ export function createAuthenticatedRoute(deps: MediaDeps, urlPrefix = "") {
   const t = new Hono();
 
   t.get("/*", async (c) => {
-    const path = pathBelowMount(c);
+    const path = requestStorageKey(c);
 
     try {
       // s--{signature}/{transformations}/{file}
@@ -73,7 +73,7 @@ export function createAuthenticatedRoute(deps: MediaDeps, urlPrefix = "") {
       });
       // The signature gates who can request a URL, not what the stored bytes
       // are: respond() applies the same nosniff and content-type rules as /t.
-      return respond(c, result, sanitizedFilePath);
+      return respond(c.req.raw, result, sanitizedFilePath);
     } catch (error) {
       logger.error(
         { error: serializeError(error), path },

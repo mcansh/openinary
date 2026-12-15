@@ -31,7 +31,7 @@ export async function deleteAssetCompletely(
   jobStore: VideoJobStore,
   paths: EnginePaths,
 ): Promise<DeleteAssetResult> {
-  // filePath reaches here through pathBelowMount, which refuses "." and ".." segments (cleanStorageKey).
+  // filePath reaches here through requestStorageKey, which refuses "." and ".." segments (cleanStorageKey).
   // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
   const localPath = path.join(paths.public, filePath);
   const exists = storage ? await storage.existsOriginal(filePath) : fs.existsSync(localPath);

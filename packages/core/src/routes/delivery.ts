@@ -1,79 +1,92 @@
-import type { Context } from "hono";
 import type { TransformOutcome, TransformResult } from "../services/transform.service";
 import { contentTypeForExt } from "../url/media-types";
-import { HTTPException } from "hono/http-exception";
 import { decodeRequestPath } from "../url/grammar";
 import { cleanStorageKey } from "../url/storage-layout";
 
 /**
- * The decoded request path below the route's wildcard, whatever the app
- * mounted it under, as a clean storage key: "w_100/a.jpg" for
- * "/t/w_100/a.jpg" on "/t/*", and for "/b/x/t/w_100/a.jpg" on "/b/:id/t/*".
- *
- * Answers 400 for a path that could leave its root: Hono only decodeURI's,
- * so "..%2F" survives routing and becomes "../" here.
+ * The path would leave its root: a "." or ".." segment, a NUL, or a route
+ * pattern with no wildcard. Callers at the HTTP boundary turn this into 400.
  */
-export function pathBelowMount(c: Context): string {
-  const depth = c.req.routePath.split("/").indexOf("*");
-  const key = cleanStorageKey(decodeRequestPath(c.req.path).split("/").slice(depth).join("/"));
-  if (key === null) throw new HTTPException(400, { message: "Invalid path" });
+export class InvalidStoragePathError extends Error {
+  readonly status = 400 as const;
+  constructor() {
+    super("Invalid path");
+    this.name = "InvalidStoragePathError";
+  }
+}
+
+/**
+ * The decoded request path below the route pattern's wildcard, as a clean
+ * storage key. "w_100/a.jpg" for pathname "/t/w_100/a.jpg" and routePath
+ * "/t/*", and for "/b/x/t/w_100/a.jpg" on "/b/:id/t/*".
+ *
+ * `pathname` is the path the server exposes. Hono's `c.req.path` is only
+ * decodeURI'd, and `URL.pathname` re-encodes spaces. `decodeRequestPath`
+ * finishes either form, so "..%2F" becomes "../" here and is refused.
+ */
+export function pathBelowMount(pathname: string, routePath: string): string {
+  const depth = routePath.split("/").indexOf("*");
+  if (depth < 0) throw new InvalidStoragePathError();
+  const key = cleanStorageKey(decodeRequestPath(pathname).split("/").slice(depth).join("/"));
+  if (key === null) throw new InvalidStoragePathError();
   return key;
 }
 
-const OUTCOME_KEY = "openinary.transformOutcome";
+const outcomes = new WeakMap<Request, TransformOutcome>();
 
 /**
  * How the transform route served this request, for middleware that runs after
- * it (metrics). Undefined when the route failed before a result, or for any
- * route that does not go through respond().
+ * it. Undefined when the route failed before a result, or for any route that
+ * does not go through respond(). Keyed by the Request the handler received.
  */
-export function transformOutcome(c: Context): TransformOutcome | undefined {
-  return c.get(OUTCOME_KEY);
+export function transformOutcome(request: Request): TransformOutcome | undefined {
+  return outcomes.get(request);
 }
 
-/** The HTTP response of a transform result, shared by /t and /authenticated. */
-export function respond(c: Context, result: TransformResult, filePath: string): Response {
+/**
+ * The HTTP response of a transform result, shared by /t and /authenticated.
+ *
+ * A buffered body gets one Content-Length, the byte length of that body.
+ * @hono/node-server adds its own length only when the response has none, and
+ * a second length (the old `c.header` plus `c.body` pair, different casings)
+ * is a framing error. A stream keeps the length the service measured, because
+ * the body cannot be measured here without consuming it.
+ */
+export function respond(request: Request, result: TransformResult, filePath: string): Response {
+  const headers = new Headers();
   // A stored original is served back untouched, so a file whose bytes are
   // markup must not be allowed to become HTML in the browser: without this
   // it would run as a page on our own origin. The header costs nothing on
   // the re-encoded responses, so no delivery path is left uncovered.
-  c.header("X-Content-Type-Options", "nosniff");
+  headers.set("X-Content-Type-Options", "nosniff");
 
   if (result.kind === "error") {
     if (result.status === 400) {
-      c.header("Cache-Control", "no-store");
-      return c.text(result.message, 400);
+      headers.set("Cache-Control", "no-store");
+      return new Response(result.message, { status: 400, headers });
     }
-    c.header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
-    c.header("Pragma", "no-cache");
-    c.header("Expires", "0");
-    return c.text(`Processing failed: ${result.message}`, result.status);
-  }
-  c.set(OUTCOME_KEY, result.outcome);
-  // Content-Length is dropped for a buffered body and kept for a streamed
-  // one, because @hono/node-server only writes its own when it can measure
-  // the body:
-  //
-  //   buffer + our header  -> "content-length" AND "Content-Length", twice
-  //   buffer, no header    -> Content-Length, correct
-  //   stream + our header  -> Content-Length, correct, no duplicate
-  //   stream, no header    -> Transfer-Encoding: chunked, length lost
-  //
-  // Two Content-Lengths is a framing error (RFC 9110 8.6): undici rejects
-  // the response outright, and a caller proxying this instance over fetch
-  // can be left awaiting one that never settles, with no status to report.
-  for (const [key, value] of Object.entries(result.headers)) {
-    if (key.toLowerCase() === "content-length" && !result.stream) continue;
-    c.header(key, value);
+    headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+    headers.set("Pragma", "no-cache");
+    headers.set("Expires", "0");
+    return new Response(`Processing failed: ${result.message}`, {
+      status: result.status,
+      headers,
+    });
   }
 
-  const status = (result.status ?? 200) as 200;
-  // The shared media table, so an extension is never labelled differently
-  // here from how it was labelled at upload.
-  c.header("Content-Type", result.contentType || contentTypeForExt(filePath.split(".").pop()));
-  return result.stream
-    ? c.body(result.stream, status)
-    : c.body(new Uint8Array(result.buffer!), status);
+  for (const [key, value] of Object.entries(result.headers)) {
+    if (key.toLowerCase() === "content-length" && !result.stream) continue;
+    headers.set(key, value);
+  }
+  headers.set("Content-Type", result.contentType || contentTypeForExt(filePath.split(".").pop()));
+  outcomes.set(request, result.outcome);
+
+  if (result.stream) {
+    return new Response(result.stream, { status: result.status ?? 200, headers });
+  }
+  const bytes = new Uint8Array(result.buffer!);
+  headers.set("Content-Length", String(bytes.byteLength));
+  return new Response(bytes, { status: result.status ?? 200, headers });
 }
 
 /**
@@ -85,9 +98,9 @@ export function respond(c: Context, result: TransformResult, filePath: string): 
  * public, so honouring an arbitrary URL out of a request header would make any
  * reachable instance a fetch proxy for whatever it can address.
  */
-export function remoteSourceUrl(c: Context, allowRemoteSource: boolean): string | undefined {
+export function remoteSourceUrl(request: Request, allowRemoteSource: boolean): string | undefined {
   if (!allowRemoteSource) return undefined;
-  const url = c.req.header("x-openinary-source-url");
+  const url = request.headers.get("x-openinary-source-url");
   if (!url) return undefined;
   try {
     // https only - the URL carries its own authorization in the query string.

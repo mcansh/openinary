@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { type RouteDeps, logger, serializeError, pathBelowMount } from "@openinary/core";
+import { type RouteDeps, logger, serializeError } from "@openinary/core";
+import { requestStorageKey } from "../utils/request-path";
 import { zipSync } from "fflate";
 import fs from "fs";
 import path from "path";
@@ -31,7 +32,7 @@ export function createDownloadFolderRoute(deps: RouteDeps) {
    * Returns all files under the given folder path as a ZIP archive.
    */
   downloadFolder.get("/*", async (c) => {
-    const folderPath = pathBelowMount(c);
+    const folderPath = requestStorageKey(c);
 
     if (!folderPath) {
       return c.text("Folder path is required", 400);

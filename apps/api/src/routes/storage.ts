@@ -3,7 +3,6 @@ import {
   type RouteDeps,
   logger,
   serializeError,
-  pathBelowMount,
   getCacheSize,
   clearAllCache,
   getBucketStats,
@@ -16,6 +15,7 @@ import {
 import fs from "fs";
 import path from "path";
 import { deleteAssetCompletely } from "../utils/asset-deletion";
+import { requestStorageKey } from "../utils/request-path";
 import {
   cleanStorageKey,
   getUniqueFilePath,
@@ -649,7 +649,7 @@ export function createStorageRoute(deps: RouteDeps) {
 
   /** The file path below the mount, without `suffix` (an action like /move). */
   function extractFilePath(c: Context, suffix?: RegExp): string {
-    const filePath = pathBelowMount(c);
+    const filePath = requestStorageKey(c);
     return suffix ? filePath.replace(suffix, "") : filePath;
   }
 

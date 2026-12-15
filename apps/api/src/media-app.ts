@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import { compress } from "hono/compress";
 import { mediaActionFor } from "shared";
-import { createTransformRoute, type RouteDeps } from "@openinary/core";
+import { type RouteDeps } from "@openinary/core";
+import { mountTransform } from "./utils/mount-transform";
 import { createAuthenticatedRoute } from "./routes/authenticated";
 import { createDownloadRoute } from "./routes/download";
 import { createDownloadFolderRoute } from "./routes/download-folder";
@@ -35,7 +36,6 @@ export function createMediaApp(
   urlPrefix = "",
   forwardPresigned?: ForwardPresigned,
 ) {
-  const transform = createTransformRoute(deps, urlPrefix);
   const authenticated = createAuthenticatedRoute(deps, urlPrefix);
   const upload = createUploadRoute(deps, urlPrefix, forwardPresigned);
   const storageRoute = createStorageRoute(deps);
@@ -60,7 +60,7 @@ export function createMediaApp(
   app.use("/t/*", measureDelivery("t"));
   app.use("/t/*", publicRateLimit);
   app.use("/t/*", logDelivery("/t", bucket));
-  app.route("/t", transform);
+  mountTransform(app, "/t", deps, urlPrefix);
 
   app.use("/download", publicRateLimit);
   app.use("/download/*", publicRateLimit);
