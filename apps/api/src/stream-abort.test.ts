@@ -1,9 +1,8 @@
-import { test } from "node:test";
+import { createApp, type App } from "./http/app";
+import { test } from "remix/test";
 import assert from "node:assert/strict";
 import { request } from "node:http";
-import type { AddressInfo } from "node:net";
-import { Hono } from "hono";
-import { serve } from "@hono/node-server";
+import { serve } from "remix/node-fetch-server";
 
 /**
  * A client that drops a streamed response must cancel the stream, or the S3
@@ -27,19 +26,22 @@ const within = (p: Promise<void>, ms = 2000) =>
     new Promise<boolean>((r) => setTimeout(() => r(false), ms)),
   ]);
 
-async function withServer(app: Hono, run: (port: number) => Promise<void>) {
-  const server = serve({ fetch: app.fetch, port: 0 });
-  await new Promise<void>((r) => server.once("listening", () => r()));
+async function withServer(app: App, run: (port: number) => Promise<void>) {
+  const server = await serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: (request) => app.fetch(request),
+  });
   try {
-    await run((server.address() as AddressInfo).port);
+    await run(server.port);
   } finally {
-    server.close();
+    await server.stop(true);
   }
 }
 
 test("a client that disconnects mid-download cancels the stream", async () => {
   const { stream, wasCancelled } = streamThatTracksCancel();
-  const app = new Hono().get("/", (c) => c.body(stream));
+  const app = createApp().get("/", (c) => c.body(stream));
   await withServer(app, async (port) => {
     // Read nothing, so the server blocks on backpressure, then drop the socket.
     const req = request({ port, path: "/" }, (res) => {
@@ -56,7 +58,7 @@ test("a client that disconnects before the response starts cancels the stream", 
   const { stream, wasCancelled } = streamThatTracksCancel();
   let dropped!: () => void;
   const clientGone = new Promise<void>((r) => (dropped = r));
-  const app = new Hono().get("/", async (c) => {
+  const app = createApp().get("/", async (c) => {
     await clientGone; // still waiting on S3 GetObject when the client leaves
     await new Promise((r) => setTimeout(r, 100));
     return c.body(stream);

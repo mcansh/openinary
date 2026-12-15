@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test } from 'remix/test';
 import assert from 'node:assert/strict';
 import {
   generateUploadSignature,

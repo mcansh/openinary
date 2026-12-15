@@ -1,10 +1,10 @@
-import { Hono } from "hono";
+import { createApp } from "../http/app";
 import { type RouteDeps, logger, originalChanged } from "@openinary/core";
 import { requestStorageKey } from "../utils/request-path";
 
 export function createInvalidateRoute(deps: RouteDeps) {
   const { storage, paths } = deps;
-  const invalidateRoute = new Hono();
+  const invalidateRoute = createApp();
 
   /**
    * DELETE /invalidate/{path}: drops every derivative of one original, local

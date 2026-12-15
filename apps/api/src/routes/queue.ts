@@ -1,11 +1,11 @@
-import { Hono } from "hono";
+import { createApp } from "../http/app";
 import { type RouteDeps, logger, serializeError } from "@openinary/core";
 import { JOB_STATUSES, type JobStatus } from "@openinary/core/eta";
 
 export function createQueueRoute(deps: RouteDeps) {
   const { queue: videoJobQueue } = deps;
   const { store } = videoJobQueue;
-  const queue = new Hono();
+  const queue = createApp();
 
   queue.get("/stats", async (c) => {
     try {

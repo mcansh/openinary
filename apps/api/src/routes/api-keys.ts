@@ -1,7 +1,7 @@
-import { Hono, type Context } from "hono";
+import { createApp, type Ctx } from "../http/app";
 import { getDatabase } from "shared";
 import { getAuth } from "shared/auth";
-import { apiKeyAuth, AuthVariables, bucketIdOfKey, requirePermission } from "../middleware/auth";
+import { apiKeyAuth, bucketIdOfKey, requirePermission } from "../middleware/auth";
 import { DEFAULT_BUCKET } from "../config/buckets";
 import { logger, serializeError } from "@openinary/core";
 import { actorOf, recordEvent } from "../utils/events";
@@ -10,11 +10,11 @@ import { actorOf, recordEvent } from "../utils/events";
  * /api-keys, documented in apps/docs/api-reference/api-keys. Better Auth's own
  * /api-key/* endpoints need a session cookie; these also accept an API key.
  */
-const apiKeys = new Hono<AuthVariables>();
+const apiKeys = createApp();
 
 apiKeys.use("/*", apiKeyAuth, requirePermission("apiKeys:manage"));
 
-const serverError = (c: Context, error: unknown, message: string) => {
+const serverError = (c: Ctx, error: unknown, message: string) => {
   logger.error({ error: serializeError(error), path: c.req.path }, message);
   return c.json(
     {
@@ -29,7 +29,7 @@ const isoOrNull = (value: Date | string | number | null) =>
   value == null ? null : new Date(value).toISOString();
 
 /** 404 or 403 unless `keyId` belongs to `userId`; null when it does. */
-async function ownershipError(c: Context, keyId: string, userId: string, action: string) {
+async function ownershipError(c: Ctx, keyId: string, userId: string, action: string) {
   const key = await (await getDatabase())
     .selectFrom("apiKey")
     .select("referenceId")

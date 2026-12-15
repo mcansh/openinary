@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { test } from "node:test";
+import { test } from "remix/test";
 import { bucketsSuite } from "./buckets.suite";
 
 bucketsSuite("sqlite");

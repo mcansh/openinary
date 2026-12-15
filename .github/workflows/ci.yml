@@ -41,11 +41,12 @@ jobs:
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
 
-      # Node 20: better-sqlite3 (api, shared) has no prebuilt binary for newer.
+      # Remix (the self-hosted API) needs Node >= 24.3. better-sqlite3 has no
+      # prebuild for 24, so its install script compiles it.
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: "pnpm"
 
       - name: Install dependencies

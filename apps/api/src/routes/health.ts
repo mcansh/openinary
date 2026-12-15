@@ -1,11 +1,11 @@
-import { Hono } from "hono";
+import { createApp } from "../http/app";
 import fs from "fs";
 import { type Dialect, getDatabase, resolveDbPath, sql } from "shared";
-import { apiKeyAuth, AuthVariables, requirePermission } from "../middleware/auth";
+import { apiKeyAuth, requirePermission } from "../middleware/auth";
 import { enginePaths } from "../config/buckets";
 import { logger, serializeError } from "@openinary/core";
 
-const health = new Hono<AuthVariables>();
+const health = createApp();
 
 health.get("/", (c) => {
   return c.json({

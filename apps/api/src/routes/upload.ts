@@ -1,4 +1,4 @@
-import { Context, Hono } from "hono";
+import { createApp, type Ctx, HttpError } from "../http/app";
 import {
   invalidateListingCache,
   originalChanged,
@@ -149,10 +149,10 @@ export function createUploadRoute(
   const { storage, apiSecret, paths } = deps;
   const videoJobQueue = deps.queue;
   const transformService = new TransformService(storage, videoJobQueue, paths, urlPrefix);
-  const upload = new Hono();
+  const upload = createApp();
 
   async function prewarmImageTransformations(
-    c: Context,
+    c: Ctx,
     filePath: string,
     transformations: string[],
   ): Promise<{ prewarmedUrls: string[]; prewarmErrors: string[] }> {
@@ -549,7 +549,7 @@ export function createUploadRoute(
           success: false,
           error: error instanceof Error ? error.message : "Unknown error",
         },
-        500,
+        error instanceof HttpError ? error.status : 500,
       );
     }
   });
@@ -659,7 +659,7 @@ export function createUploadRoute(
           folder: null,
           error: error instanceof Error ? error.message : "Unknown error",
         },
-        500,
+        error instanceof HttpError ? error.status : 500,
       );
     }
   });

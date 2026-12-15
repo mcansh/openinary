@@ -1,5 +1,5 @@
-import { Context, Next } from "hono";
-import { AuthVariables, authenticateRequest, rateLimitedResponse } from "./auth";
+import type { Ctx, Next } from "../http/app";
+import { authenticateRequest, rateLimitedResponse } from "./auth";
 import { logger, serializeError } from "@openinary/core";
 import { verifyUploadSignature } from "../utils/signature";
 
@@ -30,7 +30,7 @@ export const presignedSignature = (urlPrefix: string, hmac: string) => {
 export type ForwardPresigned = (
   bucketId: string,
   form: FormData,
-  c: Context,
+  c: Ctx,
 ) => Promise<Response | null>;
 
 /**
@@ -42,14 +42,11 @@ export type ForwardPresigned = (
  */
 export const presignedOrApiKeyAuth =
   (apiSecret: string | undefined, urlPrefix = "", forward?: ForwardPresigned) =>
-  async (c: Context<AuthVariables>, next: Next) => {
+  async (c: Ctx, next: Next) => {
     const authenticated = await authenticateRequest(c);
     // A banned or locked-out account's key is refused, not retried as a signature.
     if (authenticated instanceof Response) return authenticated;
-    if (authenticated) {
-      await next();
-      return;
-    }
+    if (authenticated) return next();
 
     if (apiSecret) {
       try {
@@ -84,8 +81,7 @@ export const presignedOrApiKeyAuth =
 
             c.set("user", null);
             c.set("apiKey", null);
-            await next();
-            return;
+            return next();
           }
         }
       } catch (error) {

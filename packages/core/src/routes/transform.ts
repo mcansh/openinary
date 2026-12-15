@@ -7,12 +7,18 @@ import logger, { serializeError } from "../utils/logger";
 /**
  * `urlPrefix`: where the app mounts this bucket's routes, see TransformService.
  * `routePath` is the matched pattern, for example "/t/*" or "/b/:id/t/*".
+ * `pathname`, when passed, is the server path (Hono's `c.req.path`). The
+ * Request URL is only the fallback: a WHATWG parser drops `%2E%2E` segments
+ * before this runs, so the caller has to hand the original path across.
  */
 export function createTransformHandler(deps: RouteDeps, urlPrefix = "") {
   const transformService = new TransformService(deps.storage, deps.queue, deps.paths, urlPrefix);
 
-  return async function transform(request: Request, routePath: string): Promise<Response> {
-    const pathname = new URL(request.url).pathname;
+  return async function transform(
+    request: Request,
+    routePath: string,
+    pathname = new URL(request.url).pathname,
+  ): Promise<Response> {
     let path: string;
     try {
       path = pathBelowMount(pathname, routePath);

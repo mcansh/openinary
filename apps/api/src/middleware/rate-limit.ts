@@ -1,4 +1,4 @@
-import { Context, Next } from "hono";
+import type { Ctx, Next } from "../http/app";
 import { logger } from "@openinary/core";
 import { clientIp } from "../utils/client-ip";
 
@@ -32,7 +32,7 @@ function sweepExpired(now: number): void {
  * are limited by Better Auth). Configured by PUBLIC_RATE_LIMIT_MAX and
  * PUBLIC_RATE_LIMIT_WINDOW_MS; reports X-RateLimit-* headers.
  */
-export async function publicRateLimit(c: Context, next: Next) {
+export async function publicRateLimit(c: Ctx, next: Next) {
   const ip = clientIp(c);
   const now = Date.now();
   sweepExpired(now);
@@ -66,5 +66,5 @@ export async function publicRateLimit(c: Context, next: Next) {
     );
   }
 
-  await next();
+  return next();
 }

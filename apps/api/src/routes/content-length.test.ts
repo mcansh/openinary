@@ -1,9 +1,8 @@
-import { test } from "node:test";
+import { createApp } from "../http/app";
+import { test } from "remix/test";
 import assert from "node:assert/strict";
 import http from "node:http";
-import type { AddressInfo } from "node:net";
-import { serve } from "@hono/node-server";
-import { Hono } from "hono";
+import { serve } from "remix/node-fetch-server";
 import { respond } from "@openinary/core";
 
 function lengthsOf(rawHeaders: string[]): string[] {
@@ -14,11 +13,11 @@ function lengthsOf(rawHeaders: string[]): string[] {
   return lengths;
 }
 
-// @hono/node-server adds a Content-Length when the response has none, and a
-// header we set under a different casing used to survive beside it. One
-// length on the wire is the contract a proxy can rely on.
+// A buffered delivery reports one Content-Length, the bytes actually sent,
+// even when the transform result named a different length. One length on the
+// wire is the contract a proxy can rely on.
 test("a buffered delivery has one Content-Length on the wire", async () => {
-  const app = new Hono();
+  const app = createApp();
   app.get("/t/*", (c) =>
     respond(
       c.req.raw,
@@ -32,12 +31,14 @@ test("a buffered delivery has one Content-Length on the wire", async () => {
       "photo.png",
     ),
   );
-  const server = serve({ fetch: app.fetch, port: 0, hostname: "127.0.0.1" });
-  await new Promise<void>((resolve) => server.once("listening", () => resolve()));
+  const server = await serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: (request) => app.fetch(request),
+  });
   try {
-    const address = server.address() as AddressInfo;
     const raw = await new Promise<string[]>((resolve, reject) => {
-      const req = http.get(`http://127.0.0.1:${address.port}/t/photo.png`, (res) => {
+      const req = http.get(`http://127.0.0.1:${server.port}/t/photo.png`, (res) => {
         res.resume();
         res.on("end", () => resolve(res.rawHeaders));
       });
@@ -45,6 +46,6 @@ test("a buffered delivery has one Content-Length on the wire", async () => {
     });
     assert.deepEqual(lengthsOf(raw), ["11"]);
   } finally {
-    await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
+    await server.stop(true);
   }
 });

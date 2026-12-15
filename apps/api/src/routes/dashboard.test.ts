@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "remix/test";
 import { useTestDatabase } from "shared/testing";
 
 test("isNewer compares x.y.z", async () => {

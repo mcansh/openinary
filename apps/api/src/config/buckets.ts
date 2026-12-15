@@ -1,8 +1,8 @@
+import type { App, Ctx } from "../http/app";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Context as HonoContext, Hono } from "hono";
 import {
   getDatabase,
   sql,
@@ -64,7 +64,7 @@ export type BucketInput = BucketConnection & { publicUrl: string | null };
 type Context = {
   storage: CloudStorage | null;
   queue: VideoJobQueue;
-  app: Hono;
+  app: App;
   /** The connection it was built from (a dashboard bucket's row, see connectionOf). */
   connection?: string;
 };
@@ -138,7 +138,7 @@ function startQueue(key: string, queue: VideoJobQueue): void {
   });
 }
 
-async function forwardPresigned(bucketId: string, form: FormData, c: HonoContext) {
+async function forwardPresigned(bucketId: string, form: FormData, c: Ctx) {
   const target = await bucketContext(bucketId);
   if (!target) return null;
   const url = new URL(c.req.url);

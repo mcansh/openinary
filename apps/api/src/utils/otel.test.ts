@@ -1,9 +1,9 @@
+import { createApp } from "../http/app";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { after, before, test } from "node:test";
-import { Hono } from "hono";
+import { after, before, test } from "remix/test";
 import { enginePathsIn, type RouteDeps } from "@openinary/core";
 import { mountTransform } from "../utils/mount-transform";
 import { InMemoryLogRecordExporter } from "@opentelemetry/sdk-logs";
@@ -148,7 +148,7 @@ test("the middleware records what the transform route actually did", async () =>
     await mkdir(join(dir, "public"));
     await writeFile(join(dir, "public", "a.png"), PNG);
     const queue = { getJobByPath: () => undefined } as unknown as RouteDeps["queue"];
-    const app = new Hono();
+    const app = createApp();
     app.use("/t/*", measureDelivery("t"));
     mountTransform(app, "/t", { storage: null, queue, paths: enginePathsIn(dir) });
 

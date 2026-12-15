@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { createApp } from "../http/app";
 import {
   TransformService,
   logger,
@@ -12,7 +12,7 @@ import { SIGNATURE_LENGTH, splitTransformPath } from "@openinary/core/url";
 
 export function createAuthenticatedRoute(deps: MediaDeps, urlPrefix = "") {
   const transformService = new TransformService(deps.storage, deps.queue, deps.paths, urlPrefix);
-  const t = new Hono();
+  const t = createApp();
 
   t.get("/*", async (c) => {
     const path = requestStorageKey(c);

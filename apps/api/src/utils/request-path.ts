@@ -1,15 +1,7 @@
-import type { Context } from "hono";
-import { HTTPException } from "hono/http-exception";
-import { InvalidStoragePathError, pathBelowMount } from "@openinary/core";
+import { pathBelowMount } from "@openinary/core";
+import type { Ctx } from "../http/app";
 
-/** The storage key below this Hono route's wildcard. 400 when it would leave the root. */
-export function requestStorageKey(c: Context): string {
-  try {
-    return pathBelowMount(c.req.path, c.req.routePath);
-  } catch (error) {
-    if (error instanceof InvalidStoragePathError) {
-      throw new HTTPException(400, { message: "Invalid path" });
-    }
-    throw error;
-  }
+/** The storage key below this route's wildcard. 400 when it would leave the root. */
+export function requestStorageKey(c: Ctx): string {
+  return pathBelowMount(c.req.path, c.req.routePath);
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "remix/test";
 
 // The Docker image serves the static dashboard and the API behind one nginx.
 // Any /api/* the API answers must reach it: past this catch-all the request

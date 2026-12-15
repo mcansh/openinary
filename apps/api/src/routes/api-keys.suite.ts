@@ -1,6 +1,7 @@
+import { createApp } from "../http/app";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { describe, test } from "node:test";
+import { describe, test } from "remix/test";
 import type { Dialect } from "shared";
 import { testDialects, useTestDatabase } from "shared/testing";
 
@@ -105,9 +106,8 @@ export function apiKeysSuite(dialect: Dialect) {
       assert.equal(body.retryAfter, retryAfter);
       // Only routes that need the key answer 429: a public route, or a
       // session cookie, still gets through (authenticateRequest gives false).
-      const { Hono } = await import("hono");
       const { authenticateRequest } = await import("../middleware/auth");
-      const probe = new Hono().get("/", async (c) => {
+      const probe = createApp().get("/", async (c) => {
         const result = await authenticateRequest(c as never);
         return c.json({ result: result instanceof Response ? result.status : result });
       });

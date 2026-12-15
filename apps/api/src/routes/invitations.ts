@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { createApp } from "../http/app";
 import {
   claimInvitation,
   createInvitation,
@@ -15,7 +15,6 @@ import {
 } from "shared";
 import { getAuth, getAuthPolicy } from "shared/auth";
 import { logger, serializeError } from "@openinary/core";
-import type { AuthVariables } from "../middleware/auth";
 import { apiKeyAuth, requirePermission } from "../middleware/auth";
 import { publicRateLimit } from "../middleware/rate-limit";
 
@@ -25,7 +24,7 @@ import { publicRateLimit } from "../middleware/rate-limit";
  * the public preview and accept routes take. The dashboard builds the link
  * (<its origin>/invite/<token>) from the token, which is returned only here.
  */
-const invitations = new Hono<AuthVariables>();
+const invitations = createApp();
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const view = (row: Invitation) => ({

@@ -39,7 +39,7 @@ Pull requests are welcome! Here's how to get started:
 
 1. **Fork** the repository and create your branch from `main`
 2. **Set up your environment:**
-   - Install dependencies: `pnpm install` (pnpm 10, Node 20+)
+   - Install dependencies: `pnpm install` (pnpm 10, Node 24.3+; the API imports Remix, which requires it)
    - Follow [Local Development](https://openinary.dev/docs/local-development) to
      run the stack from source. The README's quickstart uses
      `npx create-openinary`, which scaffolds a separate Docker project rather

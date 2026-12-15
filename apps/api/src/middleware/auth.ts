@@ -1,4 +1,4 @@
-import { Context, Next } from "hono";
+import type { Ctx, Next } from "../http/app";
 import { type Action, AUTH_ERROR, can, getUserAccess, isRole, mayAccess, type Role } from "shared";
 import { getAuth, getAuthPolicy } from "shared/auth";
 import { logger, serializeError } from "@openinary/core";
@@ -43,7 +43,7 @@ export type PreAuth = {
  * env. Verifying again would also count the request twice against the key's
  * rate limit.
  */
-const preAuthOf = (c: Context) => (c.env as { preAuth?: PreAuth } | undefined)?.preAuth;
+const preAuthOf = (c: Ctx) => (c.env as { preAuth?: PreAuth } | undefined)?.preAuth;
 
 /** The bucket a key's metadata limits it to; null when it is not limited. */
 export function bucketIdOfKey(metadata: unknown): string | null {
@@ -60,7 +60,7 @@ export function bucketIdOfKey(metadata: unknown): string | null {
   return typeof bucketId === "string" && bucketId ? bucketId : null;
 }
 
-function auditLog(c: Context, event: string, data: Record<string, unknown> = {}) {
+function auditLog(c: Ctx, event: string, data: Record<string, unknown> = {}) {
   logger.info(
     { event, ...data, path: c.req.path, method: c.req.method, ip: clientIp(c) },
     "[Audit]",
@@ -75,7 +75,7 @@ function auditLog(c: Context, event: string, data: Record<string, unknown> = {})
  * context.
  */
 async function admitUser(
-  c: Context<AuthVariables>,
+  c: Ctx,
   userId: string,
   via: "api_key" | "session",
 ): Promise<Response | null> {
@@ -143,7 +143,7 @@ function retryAfterOf(error: { details?: unknown }): number {
  * client backs off instead of treating its key as wrong. Null when this
  * request's key was not rate-limited.
  */
-export function rateLimitedResponse(c: Context): Response | null {
+export function rateLimitedResponse(c: Ctx): Response | null {
   const retryAfter = rateLimitedRequests.get(c.req.raw);
   if (retryAfter === undefined) return null;
   c.header("Retry-After", String(retryAfter));
@@ -167,7 +167,7 @@ export function rateLimitedResponse(c: Context): Response | null {
  * mechanism.
  */
 export async function authenticateRequest(
-  c: Context<AuthVariables>,
+  c: Ctx,
 ): Promise<boolean | Response> {
   const pre = preAuthOf(c);
   if (pre) {
@@ -256,13 +256,10 @@ export async function authenticateRequest(
  * Rejects with 401 (403 for a banned or locked-out account, 429 for a key
  * over its rate limit) unless authenticateRequest succeeds.
  */
-export async function apiKeyAuth(c: Context<AuthVariables>, next: Next) {
+export async function apiKeyAuth(c: Ctx, next: Next) {
   const result = await authenticateRequest(c);
   if (result instanceof Response) return result;
-  if (result) {
-    await next();
-    return;
-  }
+  if (result) return next();
 
   return rateLimitedResponse(c) ?? c.json(
     {
@@ -281,13 +278,10 @@ export async function apiKeyAuth(c: Context<AuthVariables>, next: Next) {
  * the signature is its authorization, and only a member could mint it.
  */
 export const requirePermission =
-  (action: Action | ((c: Context<AuthVariables>) => Action)) =>
-  async (c: Context<AuthVariables>, next: Next) => {
+  (action: Action | ((c: Ctx) => Action)) =>
+  async (c: Ctx, next: Next) => {
     const user = c.get("user");
-    if (user === null) {
-      await next();
-      return;
-    }
+    if (user === null) return next();
     if (!user) {
       return c.json(
         { error: "Authentication required", message: "Please sign in or provide an API key" },
@@ -307,5 +301,5 @@ export const requirePermission =
         403,
       );
     }
-    await next();
+    return next();
   };

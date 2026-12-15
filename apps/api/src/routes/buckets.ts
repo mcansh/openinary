@@ -1,7 +1,6 @@
-import { Hono } from "hono";
+import { createApp } from "../http/app";
 import { logger } from "@openinary/core";
 import { actorOf, recordEvent } from "../utils/events";
-import type { AuthVariables } from "../middleware/auth";
 import { apiKeyAuth, requirePermission } from "../middleware/auth";
 import {
   createBucket,
@@ -30,7 +29,7 @@ import {
  * one); connecting, changing and disconnecting one is settings:manage. The
  * secret key goes in and never comes back out.
  */
-const buckets = new Hono<AuthVariables>();
+const buckets = createApp();
 
 buckets.use("*", apiKeyAuth);
 buckets.get("/", requirePermission("media:read"));

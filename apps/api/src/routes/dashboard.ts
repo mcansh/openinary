@@ -1,5 +1,5 @@
+import { createApp } from "../http/app";
 import { logger, serializeError } from "@openinary/core";
-import { Hono } from "hono";
 import { AuthConfigError, claimSetup, hasAdmin, publicAuthOptions, readVersion } from "shared";
 import { getAuth, getAuthPolicy } from "shared/auth";
 
@@ -9,7 +9,7 @@ import { getAuth, getAuthPolicy } from "shared/auth";
  * Mounted at the root; nginx forwards /api/auth/* with its prefix (Better
  * Auth's basePath) and /api/check-setup, /api/version without it.
  */
-const dashboard = new Hono();
+const dashboard = createApp();
 
 /**
  * Public: lets the frontend check its URL matches the configured one, and

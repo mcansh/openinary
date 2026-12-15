@@ -1,4 +1,4 @@
-import type { Context, Next } from "hono";
+import type { Ctx, Next } from "../http/app";
 import { logger, serializeError, transformOutcome } from "@openinary/core";
 
 import { randomUUID } from "node:crypto";
@@ -6,15 +6,13 @@ import { activityLog } from "../config/activity";
 import { actorOf, bucketOfPrefix, type EventAction, recordEvent } from "../utils/events";
 import { type DeliveryMeta, isDashboardTraffic, isOpeningRange } from "../utils/activity-log";
 import { clientIp } from "../utils/client-ip";
-import type { AuthVariables } from "./auth";
-
 /**
  * Writes a line to the delivery log once the response is known. Runs after the
  * route, so it records the status the caller actually received, and a failure
  * in here can never cost anyone their image.
  */
 export function logDelivery(prefix: string, bucket = "") {
-  return async (c: Context, next: Next) => {
+  return async (c: Ctx, next: Next) => {
     // For the log detail: set before the route builds its response, so the
     // caller sees the same id the dashboard shows.
     const rid = randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase();
@@ -22,14 +20,14 @@ export function logDelivery(prefix: string, bucket = "") {
     const started = performance.now();
     await next();
     try {
-      if (c.req.method !== "GET") return;
+      if (c.req.method !== "GET") return c.res;
       // Still transcoding: nothing was delivered yet.
-      if (c.res.status === 202) return;
-      if (!isOpeningRange(c.req.header("Range"))) return;
-      if (isDashboardTraffic(c.req.header("Cookie"))) return;
+      if (c.res.status === 202) return c.res;
+      if (!isOpeningRange(c.req.header("Range"))) return c.res;
+      if (isDashboardTraffic(c.req.header("Cookie"))) return c.res;
 
       const path = decodeURIComponent(c.req.path.slice(prefix.length + 1));
-      if (!path) return;
+      if (!path) return c.res;
       // Not awaited: the response is ready, and the write must neither delay
       // nor fail it.
       activityLog
@@ -55,13 +53,14 @@ export function logDelivery(prefix: string, bucket = "") {
         "Failed to record delivery",
       );
     }
+    return c.res;
   };
 }
 
 const CACHE_WORDS: Record<string, DeliveryMeta["c"]> = { cache: "HIT", transformed: "MISS", original: "ORIGINAL" };
 
 /** A log line's details: what was served and to whom (see DeliveryMeta). */
-function deliveryMeta(c: Context, rid: string, started: number): DeliveryMeta {
+function deliveryMeta(c: Ctx, rid: string, started: number): DeliveryMeta {
   const outcome = transformOutcome(c.req.raw);
   const length = Number(c.res.headers.get("Content-Length"));
   return {
@@ -80,14 +79,15 @@ function deliveryMeta(c: Context, rid: string, started: number): DeliveryMeta {
  * presignedOrApiKeyAuth sets `user` to null for a signature, and a session
  * sets `user` without an `apiKey`.
  */
-export async function noteApiUpload(c: Context<AuthVariables>, next: Next) {
+export async function noteApiUpload(c: Ctx, next: Next) {
   await next();
   try {
-    if (c.req.method !== "POST" || c.req.path !== "/upload" || !c.res.ok) return;
+    if (c.req.method !== "POST" || c.req.path !== "/upload" || !c.res.ok) return c.res;
     if (c.get("apiKey") || !c.get("user")) await activityLog.markApiUpload();
   } catch (error) {
     logger.error({ error: serializeError(error) }, "Failed to note upload");
   }
+  return c.res;
 }
 
 /**
@@ -98,16 +98,16 @@ export async function noteApiUpload(c: Context<AuthVariables>, next: Next) {
  */
 export function recordMediaEvents(urlPrefix: string) {
   const bucket = bucketOfPrefix(urlPrefix);
-  return async (c: Context, next: Next) => {
+  return async (c: Ctx, next: Next) => {
     await next();
     const method = c.req.method;
-    if (method === "GET" || method === "HEAD" || method === "OPTIONS") return;
-    if (c.res.status < 200 || c.res.status >= 300) return;
+    if (method === "GET" || method === "HEAD" || method === "OPTIONS") return c.res;
+    if (c.res.status < 200 || c.res.status >= 300) return c.res;
     const path = c.req.path;
     const isUpload = method === "POST" && path === "/upload";
     const isFolder = method === "POST" && path === "/upload/createfolder";
     const isStorage = path.startsWith("/storage/") && !path.startsWith("/storage/stats") && !path.startsWith("/storage/cache");
-    if (!isUpload && !isFolder && !isStorage) return;
+    if (!isUpload && !isFolder && !isStorage) return c.res;
     try {
       const body = (await c.res.clone().json().catch(() => null)) as Record<string, unknown> | null;
       const actor = actorOf(c);
@@ -117,7 +117,7 @@ export function recordMediaEvents(urlPrefix: string) {
         const files = (Array.isArray(body?.files) ? body.files : []) as { path?: string; url?: string }[];
         // A presigned upload the root passed on to its bucket: that bucket's
         // app writes the line, with its own prefix on the URLs.
-        if (!files.length || !files[0].url?.startsWith(`${urlPrefix}/t/`)) return;
+        if (!files.length || !files[0].url?.startsWith(`${urlPrefix}/t/`)) return c.res;
         // The first file names the line; more fold into its count.
         record("upload", files[0].path ?? "", files.length);
       } else if (isFolder) {
@@ -133,6 +133,7 @@ export function recordMediaEvents(urlPrefix: string) {
     } catch (error) {
       logger.error({ error: serializeError(error) }, "Failed to record media event");
     }
+    return c.res;
   };
 }
 

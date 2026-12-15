@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { describe, test } from "node:test";
+import { describe, test } from "remix/test";
 import { migrate } from "shared";
 import { createAuth } from "shared/auth";
 import { openSqliteTestDatabase, testDialects } from "shared/testing";
